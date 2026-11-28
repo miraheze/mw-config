@@ -613,6 +613,15 @@ switch ( $wi->dbname ) {
 		];
 
 		break;
+	case 'lovenikkiwiki':
+		$wgHooks['PageContentLanguage'][] = static function ( $title, &$pageLang, $userLang ) {
+			if ( $title->inNamespaces( 9596, 9597 ) ) {
+				$pageLang = \MediaWiki\MediaWikiServices::getInstance()
+					->getLanguageFactory()
+					->getLanguage( 'zh-hans' );
+			}
+		};
+		break;
 	case 'metawiki':
 		wfLoadExtensions( [
 			'ContactPage',
