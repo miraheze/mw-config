@@ -925,6 +925,7 @@ switch ( $wgDBname ) {
 	case 'utaitewiki':
 	case 'vocaloidlyricswiki':
 	case 'wixosswiki':
+	case 'zhdoorswiki':
 		$wgMirahezeMagicCSPHeaderOverrides = [
 			'frame-src' => [
 				'player.bilibili.com',
