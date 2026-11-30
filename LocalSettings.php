@@ -6753,6 +6753,9 @@ $wgConf->settings += [
 		'+nomifactoryceuwiki' => [
 			'editmostlyprotectedprotected',
 		],
+		'+nmsgalactichubwiki' => [
+			'editpatrollerprotected',
+		],
 		'+oculiswiki' => [
 			'editwikieditorprotected',
 			'editoculisstaffprotected',
