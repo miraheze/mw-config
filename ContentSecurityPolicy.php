@@ -104,6 +104,7 @@ $wgMirahezeMagicCSPServices = [
 		'sources' => [
 			'frame-src' => [
 				'music.apple.com',
+				'embed.music.apple.com',
 			],
 		],
 	],

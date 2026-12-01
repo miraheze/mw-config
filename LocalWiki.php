@@ -420,6 +420,16 @@ switch ( $wi->dbname ) {
 		$wgPageImagesScores['position'] = [ 100, -100, -100, -100 ];
 
 		break;
+	case 'hsckwiki':
+		// Enable responsive mode for legacy Vector (its skin.json hardcodes "responsive": false).
+		// Use the MediaWikiServices hook to runs after skin.json is merged into $wgValidSkinNames
+		// but just before SkinFactory is built. Extension function runs laters on production env.
+		$wgHooks['MediaWikiServices'][] = static function (): void {
+			global $wgValidSkinNames;
+			$wgValidSkinNames['vector']['args'][0]['responsive'] = true;
+		};
+
+		break;
 	case 'kagagawiki':
 		$uwCcAvailableLanguages = [
 			'an', 'ar', 'az', 'be', 'bg', 'bn', 'ca', 'cs', 'da', 'de', 'el',
@@ -1453,6 +1463,37 @@ switch ( $wi->dbname ) {
 					]
 				}
 			</script>'
+			);
+		}
+
+		break;
+	case 'payloadwiki':
+		$wgHooks['BeforePageDisplay'][] = 'onBeforePageDisplay';
+
+		function onBeforePageDisplay( OutputPage $output ) {
+			$title = $output->getTitle();
+			if ( !$title?->isMainPage() ) {
+				return;
+			}
+
+			$msg = $output->msg( 'discord-component-embed' )->inContentLanguage();
+			if ( $msg->isDisabled() ) {
+				return;
+			}
+
+			$data = json_decode( $msg->plain(), true );
+			if ( ( $data['component']['type'] ?? null ) !== 17 ) {
+				return;
+			}
+
+			$json = json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP );
+			if ( $json === false || strlen( $json ) > 3000 ) {
+				return;
+			}
+
+			$output->addHeadItem(
+				'discord-component-embed',
+				'<script id="discord:component-embed" type="application/json">' . $json . '</script>'
 			);
 		}
 
