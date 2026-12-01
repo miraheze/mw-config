@@ -6577,6 +6577,9 @@ $wgConf->settings += [
 			],
 		],
 	],
+	'wgRequestImportFileBackend' => [
+		'default' => 'miraheze-swift',
+	],
 	'wgRequestImportFileExpiryDays' => [
 		'default' => [
 			'complete' => 30,
