@@ -253,6 +253,7 @@ switch ( $wi->dbname ) {
 		$wgLogRestrictions['newusers'] = 'read';
 
 		break;
+	case 'dedoorswiki':
 	case 'frdoorswiki':
 	case 'ptbrdoorswiki':
 	case 'zhdoorswiki':
