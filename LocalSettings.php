@@ -5407,12 +5407,6 @@ $wgConf->settings += [
 			'zh-sg',
 			'zh-tw',
 		],
-		'zhtardiswiki' => [
-			'zh-hans',
-			'zh-hant',
-			'zh-mo',
-			'zh-my',
-		],
 		'yswikiwiki' => [
 			'zh-mo',
 			'zh-my',
