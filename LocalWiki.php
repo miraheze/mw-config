@@ -5,6 +5,7 @@ use MediaWiki\Context\RequestContext;
 use MediaWiki\Extension\LdapAuthentication\LdapPrimaryAuthenticationProvider;
 use MediaWiki\FileRepo\ForeignDBViaLBRepo;
 use MediaWiki\Html\Html;
+use MediaWiki\Language\Language;
 use MediaWiki\Language\LanguageCode;
 use MediaWiki\Language\LanguageConverter;
 use MediaWiki\MediaWikiServices;
@@ -623,6 +624,15 @@ switch ( $wi->dbname ) {
 			]
 		];
 
+		break;
+	case 'lovenikkiwiki':
+		$wgHooks['PageContentLanguage'][] = static function ( Title $title, Language &$pageLang ): void {
+			if ( $title->inNamespaces( 9596, 9597 ) ) {
+				$pageLang = MediaWikiServices::getInstance()
+					->getLanguageFactory()
+					->getLanguage( 'zh-hans' );
+			}
+		};
 		break;
 	case 'metawiki':
 		wfLoadExtensions( [
