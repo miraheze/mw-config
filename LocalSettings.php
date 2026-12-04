@@ -3418,6 +3418,9 @@ $wgConf->settings += [
 		'default' => true,
 		// 'metawiki' => false,
 	],
+	'wgGlobalBlockingExemptGlobalAccountsFromAnonOnlyBlocks' => [
+		'default' => true,
+	],
 
 	// GlobalCssJs
 	'wgGlobalCssJsConfig' => [
