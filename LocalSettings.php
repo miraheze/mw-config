@@ -6238,6 +6238,9 @@ $wgConf->settings += [
 		'+lazerpigeonwiki' => [
 			'vector-theme' => 'os',
 		],
+		'+lobotomycorporationwiki' => [
+			'vector-theme' => 'night',
+		],
 		'+mappingwiki' => [
 			'vector-limited-width' => 0,
 			'vector-theme' => 'os',
