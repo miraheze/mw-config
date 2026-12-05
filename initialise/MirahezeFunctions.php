@@ -524,6 +524,7 @@ class MirahezeFunctions {
 			filemtime( __DIR__ . '/../ManageWikiExtensions.php' ),
 			filemtime( __DIR__ . '/../ManageWikiNamespaces.php' ),
 			filemtime( __DIR__ . '/../ManageWikiSettings.php' ),
+			filemtime( __FILE__ ),
 			filemtime( MW_INSTALL_PATH . '/includes/Defines.php' ),
 			@filemtime( self::CACHE_DIRECTORY . "/$wgDBname.php" )
 		);
@@ -709,6 +710,12 @@ class MirahezeFunctions {
 			}
 
 			$autopromote = (array)$perm['autopromote'];
+			// Temporary.
+			$blockedId = array_search( APCOND_BLOCKED, $autopromote, true );
+			if ( $blockedId !== false ) {
+				unset( $autopromote[$blockedId] );
+			}
+
 			if ( $autopromote !== [] ) {
 				$onceId = array_search( 'once', $autopromote, true );
 				if ( $onceId !== false ) {
