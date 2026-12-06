@@ -6750,11 +6750,11 @@ $wgConf->settings += [
 		'+mypediawiki' => [
 			'editextendedconfirmedprotected',
 		],
-		'+nomifactoryceuwiki' => [
-			'editmostlyprotectedprotected',
-		],
 		'+nmsgalactichubwiki' => [
 			'editpatrollerprotected',
+		],
+		'+nomifactoryceuwiki' => [
+			'editmostlyprotectedprotected',
 		],
 		'+oculiswiki' => [
 			'editwikieditorprotected',
