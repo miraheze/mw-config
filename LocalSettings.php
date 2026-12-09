@@ -4319,6 +4319,12 @@ $wgConf->settings += [
 			],
 		],
 		'metawiki' => [
+			'assistant-steward' => [
+				'flood',
+			],
+			'global-admin' => [
+				'flood',
+			],
 			'techteam' => [
 				'techteam',
 			],
@@ -4335,6 +4341,12 @@ $wgConf->settings += [
 			],
 		],
 		'metawiki' => [
+			'assistant-steward' => [
+				'flood',
+			],
+			'global-admin' => [
+				'flood',
+			],
 			'techteam' => [
 				'techteam',
 			],
