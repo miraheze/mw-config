@@ -2093,7 +2093,7 @@ $wgManageWikiExtensions = [
 		'name' => 'BlogPage',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:BlogPage',
 		'conflicts' => 'simpleblogpage',
-		'help' => 'Note: this extension has compatibility issues with MediaWiki 1.46 and is minimally maintained.',
+		'help' => 'Note: this extension has compatibility issues with MediaWiki 1.47 and is minimally maintained.',
 		'requires' => [
 			'extensions' => [
 				'comments',
