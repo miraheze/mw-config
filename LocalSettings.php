@@ -8736,12 +8736,12 @@ $wi::$disabledExtensions = [
 
 	'lingo' => 'Currently broken',
 
-	'editsimilar' => 'Incompatible with MediaWiki 1.46',
-	'ratepage' => 'Incompatible with MediaWiki 1.46',
-	'video' => 'Incompatible with MediaWiki 1.46',
+	'editsimilar' => 'Incompatible with MediaWiki 1.47',
+	'ratepage' => 'Incompatible with MediaWiki 1.47',
+	'video' => 'Incompatible with MediaWiki 1.47',
 
 	// Are these still incompatible?
-	'snapwikiskin' => 'Incompatible with MediaWiki 1.46',
+	'snapwikiskin' => 'Incompatible with MediaWiki 1.47',
 ];
 
 $globals = MirahezeFunctions::getConfigGlobals();
