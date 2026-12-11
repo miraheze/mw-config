@@ -5659,7 +5659,7 @@ $wgConf->settings += [
 	// Math
 	'wgMathValidModes' => [
 		'default' => [
-			'mathml'
+			'mathjax'
 		],
 	],
 
@@ -6152,7 +6152,7 @@ $wgConf->settings += [
 		'default' => [
 			'editrecovery' => 1,
 			'enotifwatchlistpages' => 0,
-			'math' => 'mathml',
+			'math' => 'mathjax',
 			'usebetatoolbar' => 1,
 			'usebetatoolbar-cgd' => 1,
 		],
