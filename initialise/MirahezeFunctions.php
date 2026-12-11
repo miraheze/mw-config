@@ -252,7 +252,7 @@ class MirahezeFunctions {
 						$defaultServer = $databases['d'] ?? self::DEFAULT_SERVER[$realm];
 
 						return $databases['u']
-							?? 'https://' . substr( $database, 0, -strlen( $suffix ) ) . '.' . $defaultServer;
+							?? 'https://' . self::getSubdomain( $database, $suffix ) . '.' . $defaultServer;
 					}
 				}
 			}
@@ -284,10 +284,18 @@ class MirahezeFunctions {
 			if ( str_ends_with( $wiki, $suffix ) ) {
 				$defaultServer = $default ?? self::DEFAULT_SERVER[$realm];
 
-				return 'https://' . substr( $wiki, 0, -strlen( $suffix ) ) . '.' . $defaultServer;
+				return 'https://' . self::getSubdomain( $wiki, $suffix ) . '.' . $defaultServer;
 			}
 		}
 		return null;
+	}
+
+	public static function getDatabaseName( string $subdomain, string $suffix ): string {
+		return str_replace( '-', '_', $subdomain ) . $suffix;
+	}
+
+	public static function getSubdomain( string $database, string $suffix ): string {
+		return str_replace( '_', '-', substr( $database, 0, -strlen( $suffix ) ) );
 	}
 
 	public static function getCurrentDatabase( bool $ignorePrimary = false ): string {
@@ -327,7 +335,7 @@ class MirahezeFunctions {
 				$domain === $sites[ array_search( $domain, $sites, true ) ] &&
 				( $ignorePrimary || $domain === self::getPrimaryDomain( $subdomain . $suffix ) )
 			) {
-				return $subdomain . $suffix;
+				return self::getDatabaseName( $subdomain, $suffix );
 			}
 		}
 
