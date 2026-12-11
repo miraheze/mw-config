@@ -5390,8 +5390,6 @@ $wgConf->settings += [
 	],
 	'wgRestrictUserPageEditing' => [
 		'default' => false,
-		// Temporary, until we undeploy the extension and enable this on wikis that had it enabled.
-		'ext-UserPageEditProtection' => true,
 	],
 	'wgWhitelistRead' => [
 		'default' => [],
