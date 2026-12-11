@@ -33,15 +33,10 @@ $wmgMonologProcessors = [
 	],
 	'mhconfig' => [
 		'factory' => static function (): Closure {
-			// Once fully on 1.47 this should only accept LogRecord
-			return static function ( array|LogRecord $record ): array|LogRecord {
+			return static function ( LogRecord $record ): LogRecord {
 				global $wgLBFactoryConf, $wgDBname;
-				if ( is_array( $record ) ) {
-					$record['extra']['shard'] = $wgLBFactoryConf['sectionsByDB'][$wgDBname] ?? 'c1';
-				} else {
-					$record->extra['shard'] = $wgLBFactoryConf['sectionsByDB'][$wgDBname] ?? 'c1';
-				}
 
+				$record->extra['shard'] = $wgLBFactoryConf['sectionsByDB'][$wgDBname] ?? 'c1';
 				return $record;
 			};
 		},
