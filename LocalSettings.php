@@ -1797,12 +1797,6 @@ $wgConf->settings += [
 	'wgEchoUseJobQueue' => [
 		'default' => true,
 	],
-	'wgEchoSharedTrackingCluster' => [
-		'1.46' => 'echo',
-	],
-	'wgEchoSharedTrackingDB' => [
-		'1.46' => 'metawiki',
-	],
 	'wgEchoUseCrossWikiBetaFeature' => [
 		'default' => true,
 	],
@@ -4931,8 +4925,6 @@ $wgConf->settings += [
 				'managewiki-permissions',
 				'managewiki-settings',
 				'globalblock-local-status',
-				// Removed in 1.47
-				'globalblock-whitelist',
 				'ipblock-exempt',
 				'interwiki',
 				'ipinfo',
@@ -4954,8 +4946,6 @@ $wgConf->settings += [
 				'editmyprivateinfo',
 				'editmywatchlist',
 				'globalblock-local-status',
-				// Removed in 1.47
-				'globalblock-whitelist',
 				'interwiki',
 				'ipblock-exempt',
 				'viewmyprivateinfo',
@@ -4987,8 +4977,6 @@ $wgConf->settings += [
 				'editmyprivateinfo',
 				'editmywatchlist',
 				'globalblock-local-status',
-				// Removed in 1.47
-				'globalblock-whitelist',
 				'interwiki',
 				'ipblock-exempt',
 				'viewmyprivateinfo',
