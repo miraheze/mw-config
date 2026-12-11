@@ -1154,10 +1154,13 @@ switch ( $wi->dbname ) {
 
 			$isTargeted = $title->isMainPage() ||
 				in_array( $title->getPrefixedDBkey(), [ 'Legacy:Wiki', 'Dev:Wiki' ], true );
-			// Only act on actual article views (skip special pages, 404s, talk pages, and non-view actions)
+			// Only act on current-revision article views
+			// (skip special pages, 404s, talk pages, edit/history, old revisions, diffs, and non-view actions)
 			if (
 				!$output->isArticle() ||
 				!$title->exists() ||
+				!$output->isRevisionCurrent() ||
+				$output->getRequest()->getCheck( 'diff' ) ||
 				( !$title->isContentPage() && !$isTargeted )
 			) {
 				return;
@@ -1170,37 +1173,57 @@ switch ( $wi->dbname ) {
 					$output->getHTML()
 				);
 				$extract = '';
-				if ( preg_match_all( '/<p\b[^>]*>(.*?)<\/p>/is', $html ?? '', $paragraphs ) ) {
-					foreach ( $paragraphs[1] as $paragraph ) {
-						$extract = trim( preg_replace(
-							'/\s+/',
-							' ',
-							html_entity_decode(
-								strip_tags( $paragraph ),
-								ENT_QUOTES | ENT_HTML5,
-								'UTF-8'
-							)
-						) ?? '' );
-						if ( $extract !== '' ) {
-							break;
-						}
+				$htmlSource = $html ?? '';
+				$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
+				$offset = 0;
+				while ( preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset ) ) {
+					$match = $paragraphs[0][0];
+					$matchOffset = $paragraphs[0][1];
+					$paragraph = preg_replace( '/<br\b[^>]*>/i', ' ', $paragraphs[1][0] ) ?? $paragraphs[1][0];
+					$offset = $matchOffset + strlen( $match );
+
+					$extract = trim( preg_replace(
+						'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
+						' ',
+						html_entity_decode(
+							strip_tags( $paragraph ),
+							ENT_QUOTES | ENT_HTML5,
+							'UTF-8'
+						)
+					) ?? '' );
+					if ( $extract !== '' ) {
+						break;
 					}
 				}
 				if ( $extract === '' ) {
 					$extract = $title->getPrefixedText();
 				}
-				if ( mb_strlen( $extract ) > 1500 ) {
-					$extract = mb_substr( $extract, 0, 1497 ) . '...';
+
+				// Discord renders Text Display content as Markdown; escape it so wiki text appears literally
+				$content = preg_replace_callback(
+					'/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/',
+					static fn ( array $m ): string => '\\' . $m[0],
+					$extract
+				) ?? $extract;
+				if ( mb_strlen( $content ) > 1500 ) {
+					$content = mb_substr( $content, 0, 1497 );
+					// Don't leave a dangling backslash escape before the ellipsis
+					$trailingBackslashes = 0;
+					for ( $i = strlen( $content ) - 1; $i >= 0 && $content[$i] === '\\'; $i-- ) {
+						$trailingBackslashes++;
+					}
+					if ( $trailingBackslashes % 2 === 1 ) {
+						$content = mb_substr( $content, 0, mb_strlen( $content ) - 1 );
+					}
+					$content .= '...';
 				}
 
-				$pageProps = MediaWikiServices::getInstance()->getPageProps()->getProperties(
-					$title,
-					[ 'page_image_free', 'page_image' ]
-				)[$title->getArticleID()] ?? [];
-				$imageFile = $pageProps['page_image_free'] ?? $pageProps['page_image'] ?? null;
+				$metadata = $output->getMetadata();
+				$imageFile = $metadata->getPageProperty( 'page_image_free' ) ??
+					$metadata->getPageProperty( 'page_image' );
 				$textComponent = [
 					'type' => 10,
-					'content' => $extract,
+					'content' => $content,
 				];
 				if ( $imageFile !== null && $imageFile !== '' ) {
 					$contentComponent = [
