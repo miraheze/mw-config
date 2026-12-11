@@ -5844,10 +5844,3 @@ if ( $wi->isAllOfExtensionsActive( 'Gamepress', 'Theme' ) ) {
 	$wgManageWikiSettings['wgDefaultTheme']['options']['Green (Gamepress only)'] = 'green';
 	$wgManageWikiSettings['wgDefaultTheme']['options']['Orange (Gamepress only)'] = 'orange';
 }
-
-if ( $wi->version < 1.47 ) {
-	unset( $wgManageWikiSettings['wgRestrictUserPageEditing'] );
-} else {
-	// Temporary, until we undeploy the extension and enable this on wikis that had it enabled.
-	$wgManageWikiSettings['wgRestrictUserPageEditing']['overridedefault'] = $wi->isExtensionActive( 'UserPageEditProtection' );
-}
