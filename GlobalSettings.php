@@ -693,7 +693,7 @@ if ( (bool)$wmgWikiapiaryFooterPageName ) {
 // $wgForeignFileRepos
 if ( $wmgEnableSharedUploads && $wmgSharedUploadDBname && in_array( $wmgSharedUploadDBname, $wgLocalDatabases ) ) {
 	if ( !$wmgSharedUploadBaseUrl || $wmgSharedUploadBaseUrl === $wmgSharedUploadDBname ) {
-		$wmgSharedUploadSubdomain = substr( $wmgSharedUploadDBname, 0, -4 );
+		$wmgSharedUploadSubdomain = MirahezeFunctions::getSubdomain( $wmgSharedUploadDBname, 'wiki' );
 
 		$wmgSharedUploadBaseUrl = "{$wmgSharedUploadSubdomain}.miraheze.org";
 	}
