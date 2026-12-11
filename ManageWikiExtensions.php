@@ -3379,22 +3379,6 @@ $wgManageWikiExtensions = [
 		'requires' => [],
 		'section' => 'other',
 	],
-	'userpageeditprotection' => [
-		'name' => 'UserPageEditProtection',
-		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:UserPageEditProtection',
-		'conflicts' => false,
-		'requires' => [],
-		'install' => [
-			'permissions' => [
-				'sysop' => [
-					'permissions' => [
-						'editalluserpages',
-					],
-				],
-			],
-		],
-		'section' => 'other',
-	],
 	'userprofilev2' => [
 		'name' => 'UserProfileV2',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:UserProfileV2',
@@ -3874,11 +3858,3 @@ $wgManageWikiExtensions = [
 		'section' => 'skins',
 	],
 ];
-
-if ( $wi->version > 1.46 ) {
-	$wgManageWikiExtensions['userpageeditprotection']['requires'] = [
-		'permissions' => [ 'managewiki-restricted' ],
-	];
-
-	$wgManageWikiExtensions['userpageeditprotection']['help'] = 'Merged into core in MediaWiki 1.47; enable $wgRestrictUserPageEditing in ManageWikiSettings instead.';
-}
