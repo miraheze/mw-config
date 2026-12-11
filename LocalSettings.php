@@ -7769,11 +7769,6 @@ $wgConf->settings += [
 		],
 	],
 
-	// UserPageEditProtection
-	'wgOnlyUserEditUserPage' => [
-		'ext-UserPageEditProtection' => true,
-	],
-
 	// UserProfileV2
 	'wgUserProfileV2Color' => [
 		'default' => '#E1E1E1',
