@@ -1145,35 +1145,47 @@ switch ( $wi->dbname ) {
 	case 'utgwiki':
 		$wgHooks['BeforePageDisplay'][] = 'onBeforePageDisplay';
 
-		function onBeforePageDisplay( OutputPage $output ) {
+		function onBeforePageDisplay( OutputPage $output ): void {
 			$title = $output->getTitle();
 
 			if ( $title === null ) {
 				return;
 			}
 
+			$isTargeted = $title->isMainPage() ||
+				in_array( $title->getPrefixedDBkey(), [ 'Legacy:Wiki', 'Dev:Wiki' ], true );
+			// Only act on actual article views (skip special pages, 404s, talk pages, and non-view actions)
 			if (
-				!$title->isMainPage() &&
-				!in_array( $title->getPrefixedDBkey(), [ 'Legacy:Wiki', 'Dev:Wiki' ], true )
+				!$output->isArticle() ||
+				!$title->exists() ||
+				( !$title->isContentPage() && !$isTargeted )
 			) {
+				return;
+			}
+
+			if ( !$isTargeted ) {
 				$html = preg_replace(
 					'#<(script|style)\b[^>]*>.*?</\1>#is',
 					' ',
 					$output->getHTML()
 				);
-				$paragraph = '';
-				if ( preg_match( '/<p\b[^>]*>(.*?)<\/p>/is', $html ?? '', $matches ) ) {
-					$paragraph = $matches[1];
+				$extract = '';
+				if ( preg_match_all( '/<p\b[^>]*>(.*?)<\/p>/is', $html ?? '', $paragraphs ) ) {
+					foreach ( $paragraphs[1] as $paragraph ) {
+						$extract = trim( preg_replace(
+							'/\s+/',
+							' ',
+							html_entity_decode(
+								strip_tags( $paragraph ),
+								ENT_QUOTES | ENT_HTML5,
+								'UTF-8'
+							)
+						) ?? '' );
+						if ( $extract !== '' ) {
+							break;
+						}
+					}
 				}
-				$extract = trim( preg_replace(
-					'/\s+/',
-					' ',
-					html_entity_decode(
-						strip_tags( $paragraph ),
-						ENT_QUOTES | ENT_HTML5,
-						'UTF-8'
-					)
-				) ?? '' );
 				if ( $extract === '' ) {
 					$extract = $title->getPrefixedText();
 				}
@@ -1184,32 +1196,33 @@ switch ( $wi->dbname ) {
 				$pageProps = MediaWikiServices::getInstance()->getPageProps()->getProperties(
 					$title,
 					[ 'page_image_free', 'page_image' ]
-				);
+				)[$title->getArticleID()] ?? [];
 				$imageFile = $pageProps['page_image_free'] ?? $pageProps['page_image'] ?? null;
-				$section = [
-					'type' => 9,
-					'components' => [
-						[
-							'type' => 10,
-							'content' => $extract,
-						],
-					],
+				$textComponent = [
+					'type' => 10,
+					'content' => $extract,
 				];
 				if ( $imageFile !== null && $imageFile !== '' ) {
-					$section['accessory'] = [
-						'type' => 11,
-						'media' => [
-							'url' => SpecialPage::getTitleFor( 'Filepath', $imageFile )->getFullURL(),
+					$contentComponent = [
+						'type' => 9,
+						'components' => [ $textComponent ],
+						'accessory' => [
+							'type' => 11,
+							'media' => [
+								'url' => SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL(),
+							],
+							'description' => null,
 						],
-						'description' => null,
 					];
+				} else {
+					$contentComponent = $textComponent;
 				}
 
 				$embed = [
 					'component' => [
 						'type' => 17,
 						'components' => [
-							$section,
+							$contentComponent,
 							[
 								'type' => 1,
 								'components' => [
@@ -1217,7 +1230,7 @@ switch ( $wi->dbname ) {
 										'type' => 2,
 										'style' => 5,
 										'label' => 'Page here',
-										'url' => $title->getFullURL(),
+										'url' => $title->getCanonicalURL(),
 									],
 								],
 							],
@@ -1229,9 +1242,6 @@ switch ( $wi->dbname ) {
 					JSON_UNESCAPED_SLASHES |
 					JSON_UNESCAPED_UNICODE |
 					JSON_HEX_TAG |
-					JSON_HEX_AMP |
-					JSON_HEX_APOS |
-					JSON_HEX_QUOT |
 					JSON_INVALID_UTF8_SUBSTITUTE
 				);
 				if ( $embedJson === false ) {
@@ -1240,9 +1250,14 @@ switch ( $wi->dbname ) {
 
 				$output->addHeadItem(
 					'discord-component-embed',
-					'<script id="discord:component-embed" type="application/json">' .
-					$embedJson .
-					'</script>'
+					Html::rawElement(
+						'script',
+						[
+							'id' => 'discord:component-embed',
+							'type' => 'application/json',
+						],
+						$embedJson
+					)
 				);
 				return;
 			}
