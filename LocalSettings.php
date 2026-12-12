@@ -54,39 +54,6 @@ if ( PHP_SAPI === 'cli' ) {
 	$wgRequestTimeLimit = 60;
 }
 
-/**
- * When using ?forcexhprof=1, a profile can be found as an HTML comment
- * Disabled on production hosts because it seems to be causing performance issues (how ironic)
- */
-$forceprofile = (int)( $_GET['forcexhprof'] ?? 0 );
-if ( $forceprofile === 1 && extension_loaded( 'xhprof' ) ) {
-	$xhprofFlags = XHPROF_FLAGS_CPU | XHPROF_FLAGS_MEMORY | XHPROF_FLAGS_NO_BUILTINS;
-	xhprof_enable( $xhprofFlags );
-
-	$wgProfiler = [
-		'class' => ProfilerXhprof::class,
-		'flags' => $xhprofFlags,
-		'running' => true,
-		'output' => 'text',
-	];
-
-	// Don't need a global here
-	unset( $xhprofFlags );
-
-	$wgHTTPTimeout = 60;
-} elseif ( PHP_SAPI === 'cli' && extension_loaded( 'xhprof' ) ) {
-	$xhprofFlags = XHPROF_FLAGS_CPU | XHPROF_FLAGS_MEMORY | XHPROF_FLAGS_NO_BUILTINS;
-
-	$wgProfiler = [
-		'class' => ProfilerXhprof::class,
-		'flags' => $xhprofFlags,
-		'output' => 'text',
-	];
-
-	// Don't need a global here
-	unset( $xhprofFlags );
-}
-
 // Show custom database maintenance error page on these clusters.
 $wgDatabaseClustersMaintenanceType = 'unscheduled';
 $wgDatabaseClustersMaintenance = [];
@@ -100,6 +67,9 @@ require_once '/srv/mediawiki/config/PrivateSettings.php';
 // Load global skins and extensions
 require_once '/srv/mediawiki/config/GlobalExtensions.php';
 require_once '/srv/mediawiki/config/GlobalSkins.php';
+
+// Defines variables needed in settings
+require_once '/srv/mediawiki/config/ContentSecurityPolicy.php';
 
 $wgPasswordSender = 'noreply@miraheze.org';
 $wmgUploadHostname = 'static.wikitide.net';
@@ -153,6 +123,12 @@ if ( ( $_SERVER['HTTP_HOST'] ?? '' ) === $wi->getSharedDomain()
 
 	// We use load.php directly from auth for custom domains due to CSP
 	$wgCentralAuthSul3SharedDomainRestrictions['allowedEntryPoints'] = [ 'load' ];
+	if ( $wi->dbname === $wi->getCentralDatabase() ) {
+		$wgCentralAuthSul3SharedDomainRestrictions['allowedSpecialPages'] = [
+			'RequestAccount',
+			'RequestAccountQueue',
+		];
+	}
 }
 
 $wgScript = "$wgScriptPath/index.php";
@@ -519,12 +495,16 @@ $wgConf->settings += [
 	'wgCategoryCollation' => [
 		// updateCollation.php should be ran after changing
 		'default' => 'uppercase',
+		'bolanqiuwiki' => 'pinyin-zh-u-kr-latn-hani',
+		'cpopwiki' => 'pinyin-zh-u-kr-latn-hani',
 		'extoniawiki' => 'uca-fr',
+		'ff14rpwiki' => 'pinyin-zh-u-kr-latn-hani',
 		'holidayswiki' => 'numeric',
 		'levyraatiwikiwiki' => 'numeric',
 		'historikawiki' => 'uca-cs',
 		'omniversumwiki' => 'uca-cs',
 		'rapanuidictionaryprojectwiki' => 'uca-es',
+		'takagi3wiki' => 'pinyin-zh-u-kr-latn-hani',
 		'wikitransportwiki' => 'numeric',
 		'wixosswiki' => 'pinyin-zh-u-kr-latn-hani',
 		'xyywiki' => 'pinyin-zh-u-kr-latn-hani',
@@ -693,6 +673,16 @@ $wgConf->settings += [
 		'default' => false,
 		'rainversewiki' => true,
 	],
+	'wgCirrusSearchUseIcuTokenizer' => [
+		'default' => 'default',
+		'vocaloidlyricswiki' => 'yes',
+		'xyywiki' => 'yes',
+	],
+
+	// Cite
+	'wgCiteSubReferencing' => [
+		'default' => false,
+	],
 
 	// Citizen
 	'wgCitizenThemeDefault' => [
@@ -821,6 +811,11 @@ $wgConf->settings += [
 		'default' => [
 			'showcaptcha',
 		],
+	],
+
+	// Content Security Policy
+	'wgMirahezeMagicCSPEnabledServices' => [
+		'default' => $wgMirahezeMagicCSPEnabledServicesDefault,
 	],
 
 	// Contribution Scores
@@ -1200,7 +1195,6 @@ $wgConf->settings += [
 	'wgCreateWikiDatabaseClusters' => [
 		'default' => [
 			'db151 (c1)' => 'c1',
-			'db161 (c2)' => 'c2',
 			'db171 (c3)' => 'c3',
 			'db181 (c4)' => 'c4',
 		],
@@ -1213,6 +1207,7 @@ $wgConf->settings += [
 		'default' => [
 			// DO NOT USE S1! RESERVED FOR CORE DATABASES
 			'db192 (s1)' => 's1',
+			'db161 (c2)' => 'c2',
 		],
 	],
 	'wgCreateWikiDatabaseSuffix' => [
@@ -1395,7 +1390,7 @@ $wgConf->settings += [
 		'default' => true,
 	],
 	'wgCookieWarningGeoIp2Path' => [
-		'default' => '/srv/GeoLite2-City.mmdb',
+		'default' => '/usr/share/GeoIP/GeoLite2-City.mmdb',
 	],
 
 	// CustomSearchProfiles
@@ -1459,6 +1454,10 @@ $wgConf->settings += [
 			'virtual-createwiki-central' => [
 				'db' => $wi->getCentralDatabase(),
 			],
+			'virtual-echo-shared' => [
+				'db' => 'metawiki',
+				'cluster' => 'echo',
+			],
 			'virtual-globalblocking' => [
 				'db' => $wi->getGlobalDatabase(),
 			],
@@ -1470,9 +1469,6 @@ $wgConf->settings += [
 			],
 			'virtual-globalusage' => [
 				'db' => 'commonswiki',
-			],
-			'virtual-importdump' => [
-				'db' => $wi->getCentralDatabase(),
 			],
 			'virtual-incidentreporting' => [
 				'db' => $wi->getIncidentsDatabase(),
@@ -1498,6 +1494,9 @@ $wgConf->settings += [
 			'virtual-requestcustomdomain' => [
 				'db' => $wi->getCentralDatabase(),
 			],
+			'virtual-requestimport' => [
+				'db' => $wi->getCentralDatabase(),
+			],
 			'virtual-urlshortener' => [
 				'db' => $wi->getCentralDatabase(),
 			],
@@ -1513,9 +1512,23 @@ $wgConf->settings += [
 				'db' => 'ldapwikiwiki',
 			],
 		],
+		'+metawiki' => [
+			'virtual-mirahezerequests' => [
+				'db' => 'metawiki',
+			],
+		],
+		'+metawikibeta' => [
+			'virtual-mirahezerequests' => [
+				'db' => 'metawikibeta',
+			],
+		],
 		'+beta' => [
 			'virtual-botpasswords' => [
 				'db' => 'metawikibeta',
+			],
+			'virtual-echo-shared' => [
+				'db' => 'metawikibeta',
+				'cluster' => 'beta',
 			],
 			'virtual-globaljsonlinks' => [
 				'db' => 'commonswikibeta',
@@ -1784,14 +1797,6 @@ $wgConf->settings += [
 	'wgEchoUseJobQueue' => [
 		'default' => true,
 	],
-	'wgEchoSharedTrackingCluster' => [
-		'default' => 'echo',
-		'beta' => 'beta',
-	],
-	'wgEchoSharedTrackingDB' => [
-		'default' => 'metawiki',
-		'beta' => 'metawikibeta',
-	],
 	'wgEchoUseCrossWikiBetaFeature' => [
 		'default' => true,
 	],
@@ -1815,6 +1820,9 @@ $wgConf->settings += [
 	'wgEditSubmitButtonLabelPublish' => [
 		'default' => false,
 		'ysmwikiwiki' => true,
+	],
+	'wgNamespacesWithoutAutoSummaries' => [
+		'default' => [],
 	],
 
 	// EditSimilar
@@ -1914,7 +1922,10 @@ $wgConf->settings += [
 	],
 
 	'wgWatchlistExpiry' => [
-		'default' => true
+		'default' => true,
+	],
+	'wgEnableWatchlistLabels' => [
+		'default' => false,
 	],
 	'wgShortPagesNamespaceExclusions' => [
 		'default' => [],
@@ -1933,9 +1944,17 @@ $wgConf->settings += [
 			],
 		],
 		'100bangaiwiki' => [
-			'hostedby' => [
+			'supportedby' => [
 				'songnguxyz' => [
 					'src' => 'https://static.wikitide.net/lhmnwiki/5/58/Footer.SN.xyz.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Logo.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://songngu.xyz',
 					'alt' => 'Dự án được bảo quản bởi SongNgư.xyz',
 					'height' => '36',
@@ -1944,16 +1963,32 @@ $wgConf->settings += [
 			],
 			'miraheze' => [
 				'miraheze' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+					'src' => 'https://static.wikitide.net/commonswiki/f/fe/Powered_by_Miraheze_(no_box).svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://meta.miraheze.org/wiki/Special:MyLanguage/Miraheze',
 					'alt' => 'Lưu trữ bởi Miraheze',
 					'height' => '36',
-					'width' => '36',
+					'width' => '102',
 				],
 			],
 			'poweredby' => [
 				'mediawiki' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/9/9b/MediaWiki.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Build_with_MediaWiki.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/2/2c/MediaWiki-small.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://www.mediawiki.org',
 					'alt' => 'Xây dựng trên MediaWiki',
 					'height' => '42',
@@ -1962,7 +1997,7 @@ $wgConf->settings += [
 			],
 			'copyright' => [
 				'copyright' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/4/4e/CC-BY-SA-4.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/f/f3/CC_BY-SA_4.svg',
 					'url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
 					'alt' => 'Creative Commons Ghi công - Chia sẻ tương tự 4.0 (CC BY-SA 4.0)',
 					'height' => '42',
@@ -2175,9 +2210,17 @@ $wgConf->settings += [
 			],
 		],
 		'cgwiki' => [
-			'hostedby' => [
+			'supportedby' => [
 				'songnguxyz' => [
 					'src' => 'https://static.wikitide.net/lhmnwiki/5/58/Footer.SN.xyz.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Logo.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://songngu.xyz',
 					'alt' => 'Dự án được bảo quản bởi SongNgư.xyz',
 					'height' => '36',
@@ -2186,16 +2229,32 @@ $wgConf->settings += [
 			],
 			'miraheze' => [
 				'miraheze' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+					'src' => 'https://static.wikitide.net/commonswiki/f/fe/Powered_by_Miraheze_(no_box).svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://meta.miraheze.org/wiki/Special:MyLanguage/Miraheze',
 					'alt' => 'Lưu trữ bởi Miraheze',
 					'height' => '36',
-					'width' => '36',
+					'width' => '102',
 				],
 			],
 			'poweredby' => [
 				'mediawiki' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/9/9b/MediaWiki.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Build_with_MediaWiki.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/2/2c/MediaWiki-small.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://www.mediawiki.org',
 					'alt' => 'Xây dựng trên MediaWiki',
 					'height' => '42',
@@ -2204,7 +2263,7 @@ $wgConf->settings += [
 			],
 			'copyright' => [
 				'copyright' => [
-					'src' => 'https://static.wikitide.net/cgwiki/2/27/CC_BY-NC-SA-4.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/9/90/CC_BY-NC-SA_4.svg',
 					'url' => 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
 					'alt' => 'Creative Commons Ghi công - Phi thương mại - Chia sẻ tương tự 4.0 (CC BY-NC-SA 4.0)',
 					'height' => '42',
@@ -2250,6 +2309,13 @@ $wgConf->settings += [
 			],
 		],
 		'doorswiki' => [
+			'irwa' => [
+				'irwa' => [
+					'src' => 'https://static.wikitide.net/doorswiki/8/8d/IRWA_Logo_%28White%29.svg',
+					'url' => 'https://indierobloxwikis.org',
+					'alt' => 'Part of the Independent Roblox Wiki Alliance',
+				],
+			],
 			'hostedby' => [
 				'miraheze' => [
 					'src' => 'https://static.wikitide.net/doorswiki/1/1c/Miraheze.svg',
@@ -2386,6 +2452,13 @@ $wgConf->settings += [
 			],
 		],
 		'frdoorswiki' => [
+			'irwa' => [
+				'irwa' => [
+					'src' => 'https://static.wikitide.net/doorswiki/8/8d/IRWA_Logo_%28White%29.svg',
+					'url' => 'https://indierobloxwikis.org',
+					'alt' => 'Part of the Independent Roblox Wiki Alliance',
+				],
+			],
 			'hostedby' => [
 				'miraheze' => [
 					'src' => 'https://static.wikitide.net/doorswiki/1/1c/Miraheze.svg',
@@ -2405,6 +2478,106 @@ $wgConf->settings += [
 					'src' => 'https://static.wikitide.net/doorswiki/f/ff/CC-BY-SA.svg',
 					'url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
 					'alt' => 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)',
+				],
+			],
+		],
+	'harrypotterzhwiki' => [
+			'copyright' => [
+				'copyright' => [
+					'src' => 'https://static.wikitide.net/animalroyalewiki/f/f2/CC_BY-NC-SA_logo.svg',
+					'url' => 'https://creativecommons.org/licenses/by-nc-sa/3.0/',
+					'alt' => 'Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported (CC BY-NC-SA 3.0)',
+				],
+			],
+			'poweredby' => [
+				'mediawiki' => [
+					'src' => 'https://static.wikitide.net/animalroyalewiki/d/da/Poweredby_mediawiki.svg',
+					'url' => 'https://www.mediawiki.org/',
+					'alt' => 'Powered by MediaWiki',
+				],
+			],
+			'miraheze' => [
+				'miraheze' => [
+					'src' => 'https://static.wikitide.net/commonswiki/f/fe/Powered_by_Miraheze_(no_box).svg',
+					'url' => 'https://meta.miraheze.org/wiki/Special:MyLanguage/Miraheze_Meta',
+					'alt' => 'Hosted by Miraheze',
+				],
+			],
+		],
+		'hsckwiki' => [
+			'supportedby' => [
+				'songnguxyz' => [
+					'src' => 'https://static.wikitide.net/lhmnwiki/5/58/Footer.SN.xyz.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Logo.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
+					'url' => 'https://songngu.xyz',
+					'alt' => 'Dự án được bảo quản bởi SongNgư.xyz',
+					'height' => '36',
+					'width' => '118',
+				],
+				'wlhmn' => [
+					'src' => 'https://static.wikitide.net/lhmnwiki/b/be/Wiki_Logo.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/e/e2/WLHMN-logo.png',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
+					'url' => 'https://lophocmatngu.wiki',
+					'alt' => 'Dự án chị em của Wiki Lớp Học Mật Ngữ',
+					'height' => '36',
+					'width' => '118',
+				],
+			],
+			'miraheze' => [
+				'miraheze' => [
+					'src' => 'https://static.wikitide.net/commonswiki/f/fe/Powered_by_Miraheze_(no_box).svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
+					'url' => 'https://meta.miraheze.org/wiki/Special:MyLanguage/Miraheze',
+					'alt' => 'Lưu trữ bởi Miraheze',
+					'height' => '36',
+					'width' => '102',
+				],
+			],
+			'poweredby' => [
+				'mediawiki' => [
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Build_with_MediaWiki.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/2/2c/MediaWiki-small.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
+					'url' => 'https://www.mediawiki.org',
+					'alt' => 'Xây dựng trên MediaWiki',
+					'height' => '42',
+					'width' => '110',
+				],
+			],
+			'copyright' => [
+				'copyright' => [
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/f/f3/CC_BY-SA_4.svg',
+					'url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
+					'alt' => 'Creative Commons Ghi công - Chia sẻ tương tự 4.0 (CC BY-SA 4.0)',
+					'height' => '42',
+					'width' => '110',
 				],
 			],
 		],
@@ -2465,13 +2638,29 @@ $wgConf->settings += [
 			'supportedby' => [
 				'songnguxyz' => [
 					'src' => 'https://static.wikitide.net/lhmnwiki/5/58/Footer.SN.xyz.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Logo.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://songngu.xyz',
 					'alt' => 'Dự án được bảo quản bởi SongNgư.xyz',
 					'height' => '36',
 					'width' => '118',
 				],
 				'indiewikifed' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/a/a2/IWF_Footer.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/a/a2/IWF_Footer.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/a/aa/IndieWikiFed-small.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://lophocmatngu.wiki/WLHMN:Independent_Wiki_Federation',
 					'alt' => 'Một thành viên của Liên Minh Wiki Tự Do',
 					'height' => '40',
@@ -2480,16 +2669,32 @@ $wgConf->settings += [
 			],
 			'miraheze' => [
 				'miraheze' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+					'src' => 'https://static.wikitide.net/commonswiki/f/fe/Powered_by_Miraheze_(no_box).svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://meta.miraheze.org/wiki/Special:MyLanguage/Miraheze',
 					'alt' => 'Lưu trữ bởi Miraheze',
 					'height' => '36',
-					'width' => '36',
+					'width' => '102',
 				],
 			],
 			'poweredby' => [
 				'mediawiki' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/9/9b/MediaWiki.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Build_with_MediaWiki.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/2/2c/MediaWiki-small.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://www.mediawiki.org',
 					'alt' => 'Xây dựng trên MediaWiki',
 					'height' => '42',
@@ -2498,7 +2703,7 @@ $wgConf->settings += [
 			],
 			'copyright' => [
 				'copyright' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/4/4e/CC-BY-SA-4.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/f/f3/CC_BY-SA_4.svg',
 					'url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
 					'alt' => 'Creative Commons Ghi công - Chia sẻ tương tự 4.0 (CC BY-SA 4.0)',
 					'height' => '42',
@@ -2573,7 +2778,44 @@ $wgConf->settings += [
 				],
 			],
 		],
+		'pldoorswiki' => [
+			'irwa' => [
+				'irwa' => [
+					'src' => 'https://static.wikitide.net/doorswiki/8/8d/IRWA_Logo_%28White%29.svg',
+					'url' => 'https://indierobloxwikis.org',
+					'alt' => 'Part of the Independent Roblox Wiki Alliance',
+				],
+			],
+			'hostedby' => [
+				'miraheze' => [
+					'src' => 'https://static.wikitide.net/doorswiki/1/1c/Miraheze.svg',
+					'url' => 'https://meta.miraheze.org/wiki/Special:MyLanguage/Miraheze',
+					'alt' => 'Hosted by Miraheze',
+				],
+			],
+			'poweredby' => [
+				'mediawiki' => [
+					'src' => 'https://static.wikitide.net/doorswiki/2/2b/Powered_by_MediaWiki.svg',
+					'url' => 'https://www.mediawiki.org',
+					'alt' => 'Powered by MediaWiki',
+				],
+			],
+			'copyright' => [
+				'copyright' => [
+					'src' => 'https://static.wikitide.net/doorswiki/f/ff/CC-BY-SA.svg',
+					'url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
+					'alt' => 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)',
+				],
+			],
+		],
 		'ptbrdoorswiki' => [
+			'irwa' => [
+				'irwa' => [
+					'src' => 'https://static.wikitide.net/doorswiki/8/8d/IRWA_Logo_%28White%29.svg',
+					'url' => 'https://indierobloxwikis.org',
+					'alt' => 'Part of the Independent Roblox Wiki Alliance',
+				],
+			],
 			'hostedby' => [
 				'miraheze' => [
 					'src' => 'https://static.wikitide.net/doorswiki/1/1c/Miraheze.svg',
@@ -2643,9 +2885,17 @@ $wgConf->settings += [
 			],
 		],
 		'snxyzmetawiki' => [
-			'hostedby' => [
+			'supportedby' => [
 				'songnguxyz' => [
 					'src' => 'https://static.wikitide.net/lhmnwiki/5/58/Footer.SN.xyz.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Logo.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://songngu.xyz',
 					'alt' => 'Dự án được bảo quản bởi SongNgư.xyz',
 					'height' => '36',
@@ -2654,16 +2904,32 @@ $wgConf->settings += [
 			],
 			'miraheze' => [
 				'miraheze' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+					'src' => 'https://static.wikitide.net/commonswiki/f/fe/Powered_by_Miraheze_(no_box).svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/lhmnwiki/1/1c/Miraheze.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://meta.miraheze.org/wiki/Special:MyLanguage/Miraheze',
 					'alt' => 'Lưu trữ bởi Miraheze',
 					'height' => '36',
-					'width' => '36',
+					'width' => '102',
 				],
 			],
 			'poweredby' => [
 				'mediawiki' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/9/9b/MediaWiki.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/6/6f/Build_with_MediaWiki.svg',
+					'sources' => [
+						[
+							'media' => '(max-width: 639.98px)',
+							'srcset' => 'https://static.wikitide.net/snxyzmetawiki/2/2c/MediaWiki-small.svg',
+							'width' => '36',
+							'height' => '36',
+						],
+					],
 					'url' => 'https://www.mediawiki.org',
 					'alt' => 'Xây dựng trên MediaWiki',
 					'height' => '42',
@@ -2672,7 +2938,7 @@ $wgConf->settings += [
 			],
 			'copyright' => [
 				'copyright' => [
-					'src' => 'https://static.wikitide.net/lhmnwiki/4/4e/CC-BY-SA-4.svg',
+					'src' => 'https://static.wikitide.net/snxyzmetawiki/f/f3/CC_BY-SA_4.svg',
 					'url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
 					'alt' => 'Creative Commons Ghi công - Chia sẻ tương tự 4.0 (CC BY-SA 4.0)',
 					'height' => '42',
@@ -2903,6 +3169,13 @@ $wgConf->settings += [
 			],
 		],
 		'zhdoorswiki' => [
+			'irwa' => [
+				'irwa' => [
+					'src' => 'https://static.wikitide.net/doorswiki/8/8d/IRWA_Logo_%28White%29.svg',
+					'url' => 'https://indierobloxwikis.org',
+					'alt' => 'Part of the Independent Roblox Wiki Alliance',
+				],
+			],
 			'hostedby' => [
 				'miraheze' => [
 					'src' => 'https://static.wikitide.net/doorswiki/1/1c/Miraheze.svg',
@@ -3070,6 +3343,12 @@ $wgConf->settings += [
 		'default' => false,
 	],
 
+	// Fix Double Redirects
+	'wgFixDoubleRedirects' => [
+		'default' => false,
+		'teflpediawiki' => true,
+	],
+
 	// Gadgets
 	'wgGadgetsRepo' => [
 		'default' => 'definition',
@@ -3133,6 +3412,9 @@ $wgConf->settings += [
 		'default' => true,
 		// 'metawiki' => false,
 	],
+	'wgGlobalBlockingExemptGlobalAccountsFromAnonOnlyBlocks' => [
+		'default' => true,
+	],
 
 	// GlobalCssJs
 	'wgGlobalCssJsConfig' => [
@@ -3173,6 +3455,10 @@ $wgConf->settings += [
 	'wgGlobalUsageSharedRepoWiki' => [
 		'default' => 'commonswiki',
 		'beta' => 'commonswikibeta',
+		'doorswiki' => 'doorswiki',
+		'frdoorswiki' => 'doorswiki',
+		'ptbrdoorswiki' => 'doorswiki',
+		'zhdoorswiki' => 'doorswiki',
 		'gpcommonswiki' => 'gpcommonswiki',
 		'gratisdatawiki' => 'gpcommonswiki',
 		'gratispaideiawiki' => 'gpcommonswiki',
@@ -3457,38 +3743,6 @@ $wgConf->settings += [
 		'ext-InterwikiSorting' => 'code',
 	],
 
-	// ImportDump
-	'wgImportDumpEnableAutomatedJob' => [
-		'default' => true,
-	],
-	'wgImportDumpInterwikiMap' => [
-		'default' => [
-			'fandom.com' => 'wikia',
-			'miraheze.org' => 'mh',
-			// 'wikitide.org' => 'wt',
-		],
-	],
-	'wgImportDumpScriptCommand' => [
-		'default' => 'screen -d -m bash -c ". /etc/swift-env.sh; swift download miraheze-metawiki-local-public {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
-		'metawikibeta' => 'screen -d -m bash -c ". /etc/swift-env.sh; swift download miraheze-metawikibeta-local-public {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
-	],
-	'wgImportDumpUsersNotifiedOnAllRequests' => [
-		'default' => [
-			'MacFan4000 (Miraheze)',
-			'Reception123 (Miraheze)',
-			'Universal Omega',
-			'RhinosF1 (Miraheze)',
-		],
-	],
-	'wgImportDumpUsersNotifiedOnFailedImports' => [
-		'default' => [
-			'MacFan4000 (Miraheze)',
-			'Reception123',
-			'Universal Omega',
-			'RhinosF1 (Miraheze)',
-		],
-	],
-
 	// Imports
 	'wgImportSources' => [
 		'default' => [
@@ -3600,7 +3854,7 @@ $wgConf->settings += [
 
 	// IPInfo
 	'wgIPInfoGeoLite2Prefix' => [
-		'default' => '/srv/mediawiki/geoip/GeoLite2-',
+		'default' => '/usr/share/GeoIP/GeoLite2-',
 	],
 
 	// JavascriptSlideshow
@@ -3646,12 +3900,8 @@ $wgConf->settings += [
 		'default' => false,
 	],
 	'wgKartographerSimpleStyleMarkers' => [
-		'default' => true,
-		'bluepageswiki' => false,
-		'gratisdatawiki' => false,
-		'isvwiki' => false,
-		'leborkwiki' => false,
-		'umemorywiki' => false,
+		'default' => false,
+		'tkuwiki' => true,
 	],
 	'wgKartographerStyles' => [
 		'default' => [
@@ -3935,24 +4185,11 @@ $wgConf->settings += [
 	],
 	'wgSMTP' => [
 		'default' => [
-			'host' => 'ssl://bastion.fsslc.wtnet',
+			'host' => 'ssl://smtp-relay.gmail.com',
 			'localhost' => '::1',
 			'port' => 465,
 			'IDHost' => 'miraheze.org',
 			'auth' => false,
-			/**
-			 * Connection is still TLS end to end, socat just passes the raw bytes through.
-			 * The cert returned belongs to smtp-relay.gmail.com, not the bastion.
-			 * Hostname check would fail every time since the names can never match.
-			 * Peer verification off here does not mean unencrypted.
-			 */
-			'socket_options' => [
-				'ssl' => [
-					'verify_peer' => false,
-					'verify_peer_name' => false,
-					'allow_self_signed' => true,
-				],
-			],
 		],
 	],
 	'wgEnotifWatchlist' => [
@@ -4029,13 +4266,12 @@ $wgConf->settings += [
 			'gadgets',
 			'globaluserpage',
 			'inputbox',
-			'minervaneue',
-			'mobilefrontend',
 			'multimediaviewer',
 			'pageimages',
 			'portableinfobox',
 			'purge',
 			'syntaxhighlight_geshi',
+			'templatedata',
 			'templatesandbox',
 			'templatestyles',
 			'textextracts',
@@ -4080,6 +4316,12 @@ $wgConf->settings += [
 			],
 		],
 		'metawiki' => [
+			'assistant-steward' => [
+				'flood',
+			],
+			'global-admin' => [
+				'flood',
+			],
 			'techteam' => [
 				'techteam',
 			],
@@ -4096,6 +4338,12 @@ $wgConf->settings += [
 			],
 		],
 		'metawiki' => [
+			'assistant-steward' => [
+				'flood',
+			],
+			'global-admin' => [
+				'flood',
+			],
 			'techteam' => [
 				'techteam',
 			],
@@ -4121,6 +4369,9 @@ $wgConf->settings += [
 				'checkuser-log' => true,
 				'abusefilter-privatedetails' => true,
 				'abusefilter-privatedetails-log' => true,
+				'ipinfo' => true,
+				'ipinfo-view-full' => true,
+				'ipinfo-view-log' => true,
 			],
 			'suppress' => [
 				'abusefilter-hidden-log' => true,
@@ -4249,6 +4500,9 @@ $wgConf->settings += [
 			],
 		],
 		'+metawiki' => [
+			'*' => [
+				'request-account' => true,
+			],
 			'assistant-steward' => [
 				'abusefilter-modify-global' => true,
 				'centralauth-lock' => true,
@@ -4258,6 +4512,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-extensions' => true,
 				'managewiki-namespaces' => true,
 				'managewiki-permissions' => true,
@@ -4289,6 +4544,7 @@ $wgConf->settings += [
 				'centralauth-lock' => true,
 				'centralauth-rename' => true,
 				'globalblock' => true,
+				'handle-requestaccount' => true,
 			],
 			'proxybot' => [
 				'globalblock' => true,
@@ -4305,6 +4561,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-core' => true,
 				'managewiki-editdefault' => true,
 				'oathauth-verify-user' => true,
@@ -4324,6 +4581,7 @@ $wgConf->settings += [
 				'handle-custom-domain-requests' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-editdefault' => true,
 				'massmessage' => true,
 				'oathauth-verify-user' => true,
@@ -4379,6 +4637,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-extensions' => true,
 				'managewiki-namespaces' => true,
 				'managewiki-permissions' => true,
@@ -4400,6 +4659,7 @@ $wgConf->settings += [
 				'abusefilter-modify-global' => true,
 				'centralauth-lock' => true,
 				'globalblock' => true,
+				'handle-requestaccount' => true,
 			],
 			'proxybot' => [
 				'globalblock' => true,
@@ -4418,6 +4678,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-core' => true,
 				'managewiki-extensions' => true,
 				'managewiki-namespaces' => true,
@@ -4437,6 +4698,7 @@ $wgConf->settings += [
 				'globalgrouppermissions' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'oathauth-verify-user' => true,
 				'oathauth-disable-for-user' => true,
 				'view-private-import-requests' => true,
@@ -4456,6 +4718,7 @@ $wgConf->settings += [
 				'view-private-import-requests' => true,
 			],
 			'user' => [
+				'request-account' => true,
 				'request-custom-domain' => true,
 				'request-import' => true,
 				'requestwiki' => true,
@@ -4606,15 +4869,15 @@ $wgConf->settings += [
 				'handle-import-request-interwiki',
 				'handle-import-requests',
 				'handle-pii',
+				'handle-requestaccount',
 				'hideuser',
 				'ignore-restricted-groups',
 				'investigate',
-				'ipinfo',
 				'ipinfo-view-arbitrary-ip',
-				'ipinfo-view-basic',
 				'ipinfo-view-full',
 				'ipinfo-view-log',
 				'logentryimport',
+				'logout',
 				'managewiki-editdefault',
 				'managewiki-privacy',
 				'managewiki-restricted',
@@ -4664,9 +4927,11 @@ $wgConf->settings += [
 				'managewiki-namespaces',
 				'managewiki-permissions',
 				'managewiki-settings',
-				'globalblock-whitelist',
+				'globalblock-local-status',
 				'ipblock-exempt',
 				'interwiki',
+				'ipinfo',
+				'ipinfo-view-basic',
 			],
 			'*' => [
 				'read',
@@ -4683,7 +4948,7 @@ $wgConf->settings += [
 				'editmyoptions',
 				'editmyprivateinfo',
 				'editmywatchlist',
-				'globalblock-whitelist',
+				'globalblock-local-status',
 				'interwiki',
 				'ipblock-exempt',
 				'viewmyprivateinfo',
@@ -4695,6 +4960,8 @@ $wgConf->settings += [
 				'managewiki-settings',
 				'noratelimit',
 				'autoconfirmed',
+				'ipinfo',
+				'ipinfo-view-basic',
 			],
 			// Temp accounts are basically anons. Duplicate the list for '*' for now.
 			'temp' => [
@@ -4712,7 +4979,7 @@ $wgConf->settings += [
 				'editmyoptions',
 				'editmyprivateinfo',
 				'editmywatchlist',
-				'globalblock-whitelist',
+				'globalblock-local-status',
 				'interwiki',
 				'ipblock-exempt',
 				'viewmyprivateinfo',
@@ -4724,6 +4991,8 @@ $wgConf->settings += [
 				'managewiki-settings',
 				'noratelimit',
 				'autoconfirmed',
+				'ipinfo',
+				'ipinfo-view-basic',
 			],
 		],
 	],
@@ -4972,6 +5241,8 @@ $wgConf->settings += [
 				512002,
 				/** Skye (Miraheze) */
 				786522,
+				/** Reception123 */
+				19,
 			],
 			// Only the board and Technology team are allowed access
 			// DO NOT ADD UNAUTHORIZED USERS
@@ -5010,8 +5281,17 @@ $wgConf->settings += [
 				798213,
 				/** TheWWRNerdGuy (Miraheze) (Technology team) */
 				825247,
+				/** Waki285 (Miraheze) (Technology team) */
+				990007,
 			],
 		],
+	],
+
+	// MirahezeRequests
+	'wgMirahezeRequestsIPVisibilityGroups' => [
+		'default' => [],
+		'metawiki' => [ 'steward', 'techteam', 'trustandsafety' ],
+		'metawikibeta' => [ 'steward', 'techteam', 'trustandsafety' ],
 	],
 
 	// Miscellaneous
@@ -5108,6 +5388,9 @@ $wgConf->settings += [
 			'meta.miraheze.org',
 		],
 	],
+	'wgRestrictUserPageEditing' => [
+		'default' => false,
+	],
 	'wgWhitelistRead' => [
 		'default' => [],
 	],
@@ -5125,11 +5408,12 @@ $wgConf->settings += [
 			'zh-sg',
 			'zh-tw',
 		],
-		'zhtardiswiki' => [
-			'zh-hans',
-			'zh-hant',
+		'yswikiwiki' => [
 			'zh-mo',
 			'zh-my',
+			'zh-sg',
+			'zh-hans',
+			'zh-hant',
 		],
 	],
 	'wgDefaultLanguageVariant' => [
@@ -5376,13 +5660,21 @@ $wgConf->settings += [
 	// Math
 	'wgMathValidModes' => [
 		'default' => [
-			'mathml'
+			'mathjax'
 		],
 	],
 
 	// Messages
 	'wgForceUIMsgAsContentMsg' => [
 		'default' => [],
+		'bolanqiuwiki' => [
+			'filedesc',
+			'license-header',
+		],
+		'takagi3wiki' => [
+			'filedesc',
+			'license-header',
+		],
 		'xyywiki' => [
 			'filedesc',
 			'license-header',
@@ -5463,40 +5755,14 @@ $wgConf->settings += [
 			'editsitejs',
 		],
 	],
-	'wgOATHRequiredForGroups' => [
-		'default' => [
-			'checkuser',
-			'suppress',
-			'steward',
-		],
-		'+cafewiki' => [
-			'sysop',
-		],
-		'+ldapwikiwiki' => [
-			'user',
-		],
-		'+metawiki' => [
-			'assistant-steward',
-			'electionadmin',
-			'global-admin',
-			'interface-admin',
-			'techteam',
-			'trustandsafety',
-		],
-		// metawikibeta should mirror metawiki
-		'+metawikibeta' => [
-			'global-admin',
-			'interface-admin',
-			'techteam',
-			'trustandsafety'
-		],
-		'+recaptimesquadwiki' => [
-			'bureaucrat',
-			'crew-recaptime-dev',
-			'interface-admin',
-			'sysop',
-		],
+	'wgOATHAuthEnforce2FAForAll' => [
+		'default' => false,
 	],
+	'wgOATHAuth2FAForAllWarnings' => [
+		'default' => false,
+		'ldapwikiwiki' => true,
+	],
+
 	// OAuth
 	'wgMWOAuthCentralWiki' => [
 		'default' => 'metawiki',
@@ -5509,8 +5775,12 @@ $wgConf->settings += [
 	'wgOAuth2RefreshTokenTTL' => [
 		'default' => 'P365D',
 	],
+	'wgMWOAuthSharedUserIDs' => [
+		'default' => true,
+	],
 	'wgMWOAuthSharedUserSource' => [
 		'default' => 'CentralAuth',
+		'ldapwikiwiki' => 'local',
 	],
 	'wgMWOAuthSecureTokenTransfer' => [
 		'default' => true,
@@ -5615,6 +5885,16 @@ $wgConf->settings += [
 			'linting' => true,
 		],
 	],
+	// T16487: keep the legacy parser for the initial 1.47 rollout
+	'wgUseParsoidParser' => [
+		'default' => false,
+	],
+	'wgUseParsoidLinksUpdate' => [
+		'default' => false,
+	],
+	'wgUseParsoidMessages' => [
+		'default' => false,
+	],
 
 	// Phonos
 	'wgPhonosEspeak' => [
@@ -5646,7 +5926,7 @@ $wgConf->settings += [
 		'default' => '/usr/local/bin/mediawiki-firejail-ghostscript',
 	],
 	'wgPdfPostProcessor' => [
-		'default' => '/usr/local/bin/mediawiki-firejail-convert',
+		'default' => '/usr/local/bin/mediawiki-firejail-magick',
 	],
 
 	// Permissions
@@ -5677,6 +5957,59 @@ $wgConf->settings += [
 			'user',
 			'autoconfirmed',
 			'temp',
+		],
+	],
+	'wgRestrictedGroups' => [
+		'default' => [
+			'checkuser' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'suppress' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'steward' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+		],
+		'+cafewiki' => [
+			'sysop' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+		],
+		'+metawiki' => [
+			'assistant-steward' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'electionadmin' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'global-admin' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'interface-admin' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'techteam' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'trustandsafety' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+		],
+		// metawikibeta should mirror metawiki
+		'+metawikibeta' => [
+			'global-admin' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'interface-admin' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'techteam' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'trustandsafety' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+		],
+		'+recaptimesquadwiki' => [
+			'bureaucrat' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'crew-recaptime-dev' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'interface-admin' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+			'sysop' => [ 'memberConditions' => [ 'oath.has_2fa' ] ],
+		],
+	],
+	// T16390
+	'wgReauthenticateForActions' => [
+		'default' => [],
+		'devwiki' => [
+			'edituserjs' => 'edituserjscss',
+			'editusercss' => 'edituserjscss',
+			'editsitejs' => 'editsitejscss',
+			'editsitecss' => 'editsitejscss',
+		],
+		'metawiki' => [
+			'edituserjs' => 'edituserjscss',
+			'editusercss' => 'edituserjscss',
+			'editsitejs' => 'editsitejscss',
+			'editsitecss' => 'editsitejscss',
+		],
+		'metawikibeta' => [
+			'edituserjs' => 'edituserjscss',
+			'editusercss' => 'edituserjscss',
+			'editsitejs' => 'editsitejscss',
+			'editsitecss' => 'editsitejscss',
 		],
 	],
 
@@ -5818,8 +6151,9 @@ $wgConf->settings += [
 	// Preferences
 	'+wgDefaultUserOptions' => [
 		'default' => [
+			'editrecovery' => 1,
 			'enotifwatchlistpages' => 0,
-			'math' => 'mathml',
+			'math' => 'mathjax',
 			'usebetatoolbar' => 1,
 			'usebetatoolbar-cgd' => 1,
 		],
@@ -5876,6 +6210,9 @@ $wgConf->settings += [
 		'+dmlwikiwiki' => [
 			'imagesize' => 2,
 		],
+		'+drpcwiki' => [
+			'vector-theme' => 'night',
+		],
 		'+fanpediawiki' => [
 			'rcenhancedfilters-disable' => 1,
 			'wlenhancedfilters-disable' => 1,
@@ -5884,6 +6221,9 @@ $wgConf->settings += [
 		],
 		'+fwtdwiki' => [
 			'minerva-theme' => 'night',
+		],
+		'+inhofficialwiki' => [
+			'vector-theme' => 'night',
 		],
 		'+kaiserreichwiki' => [
 			'vector-theme' => 'night',
@@ -5898,6 +6238,9 @@ $wgConf->settings += [
 		],
 		'+lazerpigeonwiki' => [
 			'vector-theme' => 'os',
+		],
+		'+lobotomycorporationwiki' => [
+			'vector-theme' => 'night',
 		],
 		'+mappingwiki' => [
 			'vector-limited-width' => 0,
@@ -5947,6 +6290,13 @@ $wgConf->settings += [
 			'usebetatoolbar' => 0,
 			'usebetatoolbar-cgd' => 0,
 		],
+		'+scpcbmwiki' => [
+			'vector-theme' => 'night',
+			'minerva-theme' => 'night',
+		],
+		'+slotboundwiki' => [
+			'vector-theme' => 'night',
+		],
 		'+sp2pediawiki' => [
 			'vector-theme' => 'night',
 		],
@@ -5959,6 +6309,9 @@ $wgConf->settings += [
 		'+stopitslenderwiki' => [
 			'minerva-theme' => 'night',
 			'vector-theme' => 'night',
+		],
+		'+tfukwiki' => [
+			'thumbsize' => 6,
 		],
 		'+versesanddimensionswiki' => [
 			'vector-theme' => 'night',
@@ -5983,6 +6336,12 @@ $wgConf->settings += [
 	],
 	'wmgCodeMirrorEnableDefault' => [
 		'default' => false,
+	],
+	'wgBotPasswordsLimit' => [
+		'default' => 100,
+	],
+	'wgUserJsPrefLimit' => [
+		'default' => 100,
 	],
 
 	// Preloader
@@ -6161,10 +6520,108 @@ $wgConf->settings += [
 	'wgRequestCustomDomainUsersNotifiedOnAllRequests' => [
 		'default' => [
 			'MacFan4000 (Miraheze)',
-			'Original Authority',
-			'Universal Omega',
+			'Original Authority (Miraheze)',
+			'RhinosF1 (Miraheze)',
+			'Universal Omega (Miraheze)',
+		],
+	],
+
+	// RequestImport
+	'wgRequestImportChunkedUploadThreshold' => [
+		// 50 MiB
+		'default' => 50 * 1024 ** 2,
+	],
+	'wgRequestImportEnableAutomatedJob' => [
+		'default' => true,
+	],
+	'wgRequestImportEnableChunkedUploads' => [
+		'default' => true,
+	],
+	'wgRequestImportEnableHistoryDetection' => [
+		'default' => true,
+	],
+	'wgRequestImportEnableImageImports' => [
+		'default' => true,
+	],
+	'wgRequestImportExtensionRequirements' => [
+		'default' => [
+			'PortableInfobox' => [
+				'models' => [],
+				'patterns' => [ '/<infobox[\s>\/]/i' ],
+				'settings' => [],
+			],
+			'TemplateStyles' => [
+				'models' => [ 'sanitized-css' ],
+				'patterns' => [ '/<templatestyles[\s>\/]/i' ],
+				'settings' => [],
+			],
+			'WikibaseClient' => [
+				'models' => [],
+				'patterns' => [
+					'/\{\{\s*#(?:property|statements)\s*:/i',
+					'/\bmw\.wikibase\b/',
+				],
+				'settings' => [],
+			],
+			'WikibaseLexeme' => [
+				'models' => [ 'wikibase-lexeme' ],
+				'patterns' => [],
+				'settings' => [ 'allowEntityImport' ],
+			],
+			'WikibaseRepository' => [
+				'models' => [ 'wikibase-item', 'wikibase-property' ],
+				'patterns' => [],
+				'settings' => [ 'allowEntityImport' ],
+			],
+		],
+	],
+	'wgRequestImportFileBackend' => [
+		'default' => 'miraheze-swift',
+	],
+	'wgRequestImportFileExpiryDays' => [
+		'default' => [
+			'complete' => 30,
+			'declined' => 14,
+			'failed' => 30,
+		],
+	],
+	'wgRequestImportInterwikiMap' => [
+		'default' => [
+			'fandom.com' => 'fandom',
+			'miraheze.org' => 'mh',
+		],
+	],
+	'wgRequestImportStalledImportHours' => [
+		'default' => 6,
+	],
+	'wgRequestImportTempDirectory' => [
+		'default' => '/srv/mediawiki/cache/requestimport',
+	],
+	'wgRequestImportUsersNotifiedOnAllRequests' => [
+		'default' => [
+			'MacFan4000 (Miraheze)',
+			'Reception123 (Miraheze)',
+			'Universal Omega (Miraheze)',
 			'RhinosF1 (Miraheze)',
 		],
+		'beta' => [
+			'Universal Omega',
+		],
+	],
+	'wgRequestImportUsersNotifiedOnFailedImports' => [
+		'default' => [
+			'MacFan4000 (Miraheze)',
+			'Reception123 (Miraheze)',
+			'Universal Omega (Miraheze)',
+			'RhinosF1 (Miraheze)',
+		],
+		'beta' => [
+			'Universal Omega',
+		],
+	],
+	'wgRequestImportXmlCommand' => [
+		'default' => 'screen -d -m bash -c "source <(sudo -u www-data cat /etc/swift-env.sh); swift download miraheze-metawiki-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
+		'metawikibeta' => 'screen -d -m bash -c "source <(sudo -u www-data cat /etc/swift-env.sh); swift download miraheze-metawikibeta-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
 	],
 
 	// Restriction types
@@ -6196,6 +6653,11 @@ $wgConf->settings += [
 			'autoconfirmed',
 			'cg',
 			'sysop',
+		],
+		'cnmusicwiki' => [
+			'',
+			'autoconfirmed',
+			'sysop'
 		],
 		'+cmgwiki' => [
 			'bureaucrat',
@@ -6288,6 +6750,9 @@ $wgConf->settings += [
 		],
 		'+mypediawiki' => [
 			'editextendedconfirmedprotected',
+		],
+		'+nmsgalactichubwiki' => [
+			'editpatrollerprotected',
 		],
 		'+nomifactoryceuwiki' => [
 			'editmostlyprotectedprotected',
@@ -6619,9 +7084,13 @@ $wgConf->settings += [
 	'wgScribuntoSlowFunctionThreshold' => [
 		'default' => 0.99,
 	],
+	'wmgScribuntoShareInvocationEnv' => [
+		'default' => false,
+	],
 
 	// Search
 	'wgSearchType' => [
+		'default' => Miraheze\MirahezeMagic\Search\PooledSearchMySQL::class,
 		'ext-CirrusSearch' => 'CirrusSearch',
 		'ext-TitleKey' => MediaWiki\Extension\TitleKey\SearchEngineMySQL::class,
 	],
@@ -6959,6 +7428,12 @@ $wgConf->settings += [
 		],
 	],
 
+	// TemplateStylesExtender
+	'wgTemplateStylesExtenderAllowExternalResourcesInCustomProperties' => [
+		'default' => false,
+		'yonicversewiki' => true,
+	],
+
 	// Temporary accounts
 	'wmgEnableTemporaryAccounts' => [
 		'default' => false,
@@ -7178,7 +7653,7 @@ $wgConf->settings += [
 	],
 
 	// UnlinkedWikibase
-	'wgUnlinkedWikibaseStatementsParserFunc' => [
+	'wgUnlinkedWikibaseImitationMode' => [
 		'default' => false,
 	],
 
@@ -7294,11 +7769,6 @@ $wgConf->settings += [
 		],
 	],
 
-	// UserPageEditProtection
-	'wgOnlyUserEditUserPage' => [
-		'ext-UserPageEditProtection' => true,
-	],
-
 	// UserProfileV2
 	'wgUserProfileV2Color' => [
 		'default' => '#E1E1E1',
@@ -7308,6 +7778,13 @@ $wgConf->settings += [
 	],
 	'wgUserProfileV2UseGlobalAvatars' => [
 		'default' => false,
+	],
+	'wmgUserProfileV2EnabledServices' => [
+		'default' => [
+			'discord',
+			'mastodon',
+			'twitter',
+		],
 	],
 
 	// Varnish
@@ -8246,12 +8723,12 @@ $wi::$disabledExtensions = [
 
 	'lingo' => 'Currently broken',
 
-	'editsimilar' => 'Incompatible with MediaWiki 1.46',
-	'ratepage' => 'Incompatible with MediaWiki 1.46',
-	'video' => 'Incompatible with MediaWiki 1.46',
+	'editsimilar' => 'Incompatible with MediaWiki 1.47',
+	'ratepage' => 'Incompatible with MediaWiki 1.47',
+	'video' => 'Incompatible with MediaWiki 1.47',
 
 	// Are these still incompatible?
-	'snapwikiskin' => 'Incompatible with MediaWiki 1.46',
+	'snapwikiskin' => 'Incompatible with MediaWiki 1.47',
 ];
 
 $globals = MirahezeFunctions::getConfigGlobals();
@@ -8311,7 +8788,6 @@ require_once '/srv/mediawiki/config/GlobalCache.php';
 require_once '/srv/mediawiki/config/GlobalLogging.php';
 require_once '/srv/mediawiki/config/Sitenotice.php';
 require_once '/srv/mediawiki/config/FileBackend.php';
-require_once '/srv/mediawiki/config/ContentSecurityPolicy.php';
 
 if ( $wgUseQuickInstantCommons ) {
 	$wgForeignFileRepos[] = [
@@ -8319,6 +8795,7 @@ if ( $wgUseQuickInstantCommons ) {
 		'name' => 'wikimediacommons',
 		'backend' => 'miraheze-swift-shared',
 		'apibase' => 'https://commons.wikimedia.org/w/api.php',
+		'apiProxy' => 'http://10.0.18.101:8081/commons/w/api.php',
 		'url' => 'https://upload.wikimedia.org/wikipedia/commons',
 		'thumbUrl' => 'https://upload.wikimedia.org/wikipedia/commons/thumb',
 		'directory' => $wgUploadDirectory,

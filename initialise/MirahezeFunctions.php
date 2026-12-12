@@ -69,9 +69,9 @@ class MirahezeFunctions {
 	private const string MEDIAWIKI_DIRECTORY = '/srv/mediawiki/';
 
 	public const array MEDIAWIKI_VERSIONS = [
-		'alpha' => '1.46',
-		'beta' => '1.46',
-		'stable' => '1.46',
+		'alpha' => '1.47',
+		'beta' => '1.47',
+		'stable' => '1.47',
 	];
 
 	public const array SUFFIXES = [
@@ -351,8 +351,7 @@ class MirahezeFunctions {
 	}
 
 	public function isBeta(): bool {
-		return str_ends_with( $this->server, '.mirabeta.org' )
-			|| str_ends_with( $this->server, '.nexttide.org' );
+		return str_starts_with( wfHostname(), 'test' );
 	}
 
 	public function setDatabase(): void {
@@ -525,6 +524,7 @@ class MirahezeFunctions {
 			filemtime( __DIR__ . '/../ManageWikiExtensions.php' ),
 			filemtime( __DIR__ . '/../ManageWikiNamespaces.php' ),
 			filemtime( __DIR__ . '/../ManageWikiSettings.php' ),
+			filemtime( __FILE__ ),
 			filemtime( MW_INSTALL_PATH . '/includes/Defines.php' ),
 			@filemtime( self::CACHE_DIRECTORY . "/$wgDBname.php" )
 		);
@@ -710,6 +710,12 @@ class MirahezeFunctions {
 			}
 
 			$autopromote = (array)$perm['autopromote'];
+			// Temporary.
+			$blockedId = array_search( APCOND_BLOCKED, $autopromote, true );
+			if ( $blockedId !== false ) {
+				unset( $autopromote[$blockedId] );
+			}
+
 			if ( $autopromote !== [] ) {
 				$onceId = array_search( 'once', $autopromote, true );
 				if ( $onceId !== false ) {

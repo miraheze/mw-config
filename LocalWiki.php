@@ -2,9 +2,12 @@
 
 use MediaWiki\Actions\ActionEntryPoint;
 use MediaWiki\Context\RequestContext;
+use MediaWiki\Extension\LdapAuthentication\LdapPrimaryAuthenticationProvider;
 use MediaWiki\FileRepo\ForeignDBViaLBRepo;
 use MediaWiki\Html\Html;
+use MediaWiki\Language\Language;
 use MediaWiki\Language\LanguageCode;
+use MediaWiki\Language\LanguageConverter;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Parser\Parser;
@@ -90,6 +93,100 @@ switch ( $wi->dbname ) {
 		$wgJsonConfigs['Tabular.JsonConfig']['store'] = true;
 
 		break;
+
+	case 'computerunionwiki':
+		$wgHooks['BeforePageDisplay'][] = 'onBeforePageDisplay';
+
+		function onBeforePageDisplay( OutputPage $output ) {
+			$title = $output->getTitle();
+
+			if ( $title === null || !$title->isMainPage() ) {
+				return;
+			}
+
+			$output->addHeadItem(
+				'discord-component-embed',
+				'<script id="discord:component-embed" type="application/json">
+				{
+					"component": {
+						"type": 17,
+						"components": [
+							{
+								"type": 10,
+								"content": "# [The Revolutionary Computer Union Wiki](https://computerunion.miraheze.org/)\nWelcome to the official TRCU Wiki! The DEFINITIVE source for anything related to Passport Pls! Here you\'ll find lists of weapons, teams, secret lore, and various easter eggs."
+							},
+							{
+								"type": 12,
+								"items": [
+									{
+										"media": {
+											"url": "https://static.wikitide.net/computerunionwiki/3/3e/UG-Propaganda2.webp"
+										},
+										"description": "The Revolutionary Computer Union\'s Official Wiki",
+										"spoiler": false
+									}
+								]
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 5,
+										"label": "Home",
+										"url": "https://computerunion.miraheze.org/"
+									},
+									{
+										"type": 2,
+										"style": 5,
+										"label": "Items",
+										"url": "https://computerunion.miraheze.org/Category:Items"
+									},
+									{
+										"type": 2,
+										"style": 5,
+										"label": "Teams",
+										"url": "https://computerunion.miraheze.org/Category:Teams"
+									},
+									{
+										"type": 2,
+										"style": 5,
+										"label": "Locations",
+										"url": "https://computerunion.miraheze.org/Category:Locations"
+									},
+									{
+										"type": 2,
+										"style": 5,
+										"label": "Interactables",
+										"url": "https://computerunion.miraheze.org/Category:Interactables"
+									}
+								]
+							},
+							{
+								"type": 1,
+								"components": [
+									{
+										"type": 2,
+										"style": 5,
+										"label": "Notable Individuals",
+										"url": "https://computerunion.miraheze.org/Category:Individuals"
+									},
+									{
+										"type": 2,
+										"style": 5,
+										"label": "Featured Pages",
+										"url": "https://computerunion.miraheze.org/Category:Featured_Pages"
+									}
+								]
+							}
+						]
+					}
+				}
+				</script>'
+			);
+		}
+
+		break;
 	case 'constantnoblewiki':
 		// T13620: Show AbuseFilter changes in RecentChanges
 		$wgExtensionFunctions[] = static function () {
@@ -119,6 +216,18 @@ switch ( $wi->dbname ) {
 		}
 
 		break;
+	case 'doorswiki':
+		// T15986: this wiki is the file repository for the DOORS language wikis.
+		// GlobalUsage records usages in this wiki's database so that the other
+		// DOORS wikis can share them (see the frdoorswiki/ptbrdoorswiki/zhdoorswiki
+		// case below).
+		wfLoadExtension( 'GlobalUsage' );
+
+		$wgVirtualDomainsMapping['virtual-globalusage'] = [
+			'db' => 'doorswiki',
+		];
+
+		break;
 	case 'dragonquestxwiki':
 		$wgPopupsConf['contentPreviews'] = [
 			'image' => true,
@@ -144,6 +253,52 @@ switch ( $wi->dbname ) {
 		break;
 	case 'fischwiki':
 		$wgLogRestrictions['newusers'] = 'read';
+
+		break;
+	case 'dedoorswiki':
+	case 'frdoorswiki':
+	case 'pldoorswiki':
+	case 'ptbrdoorswiki':
+	case 'rudoorswiki':
+	case 'zhdoorswiki':
+		// T15986: read files from doorswiki while keeping local uploads
+		wfLoadExtension( 'GlobalUsage' );
+
+		$wgForeignFileRepos[] = [
+			'class' => ForeignDBViaLBRepo::class,
+			'name' => 'shared-doorswiki',
+			'backend' => 'miraheze-swift',
+			'url' => 'https://static.wikitide.net/doorswiki',
+			'hashLevels' => 2,
+			'thumbScriptUrl' => false,
+			'transformVia404' => true,
+			'hasSharedCache' => true,
+			'descBaseUrl' => 'https://doorsgame.wiki/wiki/File:',
+			'scriptDirUrl' => 'https://doorsgame.wiki/w',
+			'fetchDescription' => true,
+			'descriptionCacheExpiry' => 86400 * 7,
+			'wiki' => 'doorswiki',
+			'initialCapital' => true,
+			'zones' => [
+				'public' => [
+					'container' => 'local-public',
+				],
+				'thumb' => [
+					'container' => 'local-thumb',
+				],
+				'temp' => [
+					'container' => 'local-temp',
+				],
+				'deleted' => [
+					'container' => 'local-deleted',
+				],
+			],
+			'abbrvThreshold' => 160
+		];
+
+		$wgVirtualDomainsMapping['virtual-globalusage'] = [
+			'db' => 'doorswiki',
+		];
 
 		break;
 	case 'ftlmultiversewiki':
@@ -267,6 +422,16 @@ switch ( $wi->dbname ) {
 	case 'houkai2ndwiki':
 		$wgSpecialPages['Analytics'] = DisabledSpecialPage::getCallback( 'Analytics', 'MatomoAnalytics-disabled' );
 		$wgPageImagesScores['position'] = [ 100, -100, -100, -100 ];
+
+		break;
+	case 'hsckwiki':
+		// Enable responsive mode for legacy Vector (its skin.json hardcodes "responsive": false).
+		// Use the MediaWikiServices hook to runs after skin.json is merged into $wgValidSkinNames
+		// but just before SkinFactory is built. Extension function runs laters on production env.
+		$wgHooks['MediaWikiServices'][] = static function (): void {
+			global $wgValidSkinNames;
+			$wgValidSkinNames['vector']['args'][0]['responsive'] = true;
+		};
 
 		break;
 	case 'kagagawiki':
@@ -463,11 +628,21 @@ switch ( $wi->dbname ) {
 		];
 
 		break;
+	case 'lovenikkiwiki':
+		$wgHooks['PageContentLanguage'][] = static function ( Title $title, Language &$pageLang ): void {
+			if ( $title->inNamespaces( 9596, 9597 ) ) {
+				$pageLang = MediaWikiServices::getInstance()
+					->getLanguageFactory()
+					->getLanguage( 'zh-hans' );
+			}
+		};
+		break;
 	case 'metawiki':
 		wfLoadExtensions( [
 			'ContactPage',
 			'GlobalWatchlist',
 			'IncidentReporting',
+			'MirahezeRequests',
 			'RequestCustomDomain',
 			'SecurePoll',
 		] );
@@ -595,6 +770,7 @@ switch ( $wi->dbname ) {
 			'ContactPage',
 			'GlobalWatchlist',
 			'IncidentReporting',
+			'MirahezeRequests',
 			'RequestCustomDomain',
 			'SecurePoll',
 		] );
@@ -753,13 +929,6 @@ switch ( $wi->dbname ) {
 
 			if (
 				$languageNameUtils->isSupportedLanguage(
-					LanguageCode::bcp47ToInternal( $displayTitleNsText )
-				)
-			) {
-				$pageLangCode = LanguageCode::bcp47ToInternal( $displayTitleNsText );
-				$displayTitleNsText = '';
-			} elseif (
-				$languageNameUtils->isSupportedLanguage(
 					LanguageCode::bcp47ToInternal( $titleRootText )
 				)
 			) {
@@ -825,11 +994,20 @@ switch ( $wi->dbname ) {
 						->inLanguage( $pageViewLang )
 						->text();
 				}
-			} else {
+			} elseif (
+				in_array(
+					$pageLangCode,
+					LanguageConverter::$languagesWithVariants,
+					true
+				)
+			) {
 				$displayTitleNsText = $pageLangConverter
 					->convertNamespace( $title->getNamespace(), $pageViewLang );
 				$displayTitleMainText = $pageLangConverter
 					->translate( $displayTitleMainText, $pageViewLang );
+			} else {
+				$displayTitleNsText = $pageLang
+					->getFormattedNsText( $title->getNamespace() );
 			}
 
 			return [
@@ -1447,6 +1625,37 @@ switch ( $wi->dbname ) {
 					]
 				}
 			</script>'
+			);
+		}
+
+		break;
+	case 'payloadwiki':
+		$wgHooks['BeforePageDisplay'][] = 'onBeforePageDisplay';
+
+		function onBeforePageDisplay( OutputPage $output ) {
+			$title = $output->getTitle();
+			if ( !$title?->isMainPage() ) {
+				return;
+			}
+
+			$msg = $output->msg( 'discord-component-embed' )->inContentLanguage();
+			if ( $msg->isDisabled() ) {
+				return;
+			}
+
+			$data = json_decode( $msg->plain(), true );
+			if ( ( $data['component']['type'] ?? null ) !== 17 ) {
+				return;
+			}
+
+			$json = json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP );
+			if ( $json === false || strlen( $json ) > 3000 ) {
+				return;
+			}
+
+			$output->addHeadItem(
+				'discord-component-embed',
+				'<script id="discord:component-embed" type="application/json">' . $json . '</script>'
 			);
 		}
 

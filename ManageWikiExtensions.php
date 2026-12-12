@@ -84,6 +84,7 @@ $wgManageWikiExtensions = [
 	'3d' => [
 		'name' => '3D',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:3D',
+		'help' => 'Note: This extension only supports stl files. Consider using [[dev:Template:ModelViewer|Template:ModelViewer]] from the Developers Wiki instead.',
 		'conflicts' => false,
 		'requires' => [],
 		'install' => [
@@ -307,7 +308,7 @@ $wgManageWikiExtensions = [
 	'cargo' => [
 		'name' => 'Cargo',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:Cargo',
-		'help' => '<br/>Consider using [[weirdgloop:Extension:Bucket|Bucket]] instead: it is an unrestricted extension. If you prefer a wikitext interface, you may find the Cargo-like syntax in [[mh:bucket:Module:Bucket|Module:Bucket]] convenient. <br/>Stewards: it is recommended to not enable this extension on wikis with more than <b>50,000</b> pages. This includes all pages, <b>not</b> only content pages. Please use discretion.',
+		'help' => '<br/>Consider using [[weirdgloop:Extension:Bucket|Bucket]] instead: it is an unrestricted extension. If you prefer a wikitext interface, you may find the Cargo-like syntax in [[mh:bucket:Module:Bucket|Module:Bucket]] convenient. <br/>Stewards: it is recommended to not enable this extension unless the wiki is migrating from another host and still depends on Cargo.',
 		'conflicts' => 'semanticmediawiki',
 		'requires' => [
 			'permissions' => [
@@ -761,6 +762,62 @@ $wgManageWikiExtensions = [
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:MsUpload',
 		'conflicts' => false,
 		'requires' => [],
+		'section' => 'parserhooks',
+	],
+	'mustache' => [
+		'name' => 'Mustache',
+		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:Mustache',
+		'conflicts' => false,
+		'contentModels' => [
+			'html',
+			'mustache',
+		],
+		'requires' => [],
+		'install' => [
+			'namespaces' => [
+				// Mustache NS is a placeholder
+				'Mustache' => [
+					'id' => 9200,
+					'searchable' => 0,
+					'subpages' => 0,
+					'protection' => 'editsitejs',
+					'content' => 0,
+					'aliases' => [],
+					'contentmodel' => 'mustache',
+					'additional' => [],
+				],
+				'Mustache_talk' => [
+					'id' => 9201,
+					'searchable' => 0,
+					'subpages' => 0,
+					'protection' => '',
+					'content' => 0,
+					'aliases' => [],
+					'contentmodel' => 'wikitext',
+					'additional' => [],
+				],
+				'Html' => [
+					'id' => 9210,
+					'searchable' => 0,
+					'subpages' => 0,
+					'protection' => 'editsitejs',
+					'content' => 0,
+					'aliases' => [],
+					'contentmodel' => 'html',
+					'additional' => [],
+				],
+				'Html_talk' => [
+					'id' => 9211,
+					'searchable' => 0,
+					'subpages' => 0,
+					'protection' => '',
+					'content' => 0,
+					'aliases' => [],
+					'contentmodel' => 'wikitext',
+					'additional' => [],
+				],
+			],
+		],
 		'section' => 'parserhooks',
 	],
 	'myvariables' => [
@@ -1654,7 +1711,7 @@ $wgManageWikiExtensions = [
 	'replacetext' => [
 		'name' => 'Replace Text',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:Replace_Text',
-		'help' => 'Stewards and Wiki Mechanics: This extension should NOT be enabled on wikis created before 12 May 2024 without consulting the [[m:Special:MyLanguage/Tech:Volunteers|Technology Team]] first.',
+		'help' => 'Note: Consider using [[dev:jswikibot|jswikibot]] from the Developers Wiki instead.<br/>Stewards and Wiki Mechanics: This extension should NOT be enabled on wikis created before 12 May 2024 without consulting the [[m:Special:MyLanguage/Tech:Volunteers|Technology Team]] first.',
 		'conflicts' => false,
 		'requires' => [
 			'permissions' => [
@@ -2037,12 +2094,18 @@ $wgManageWikiExtensions = [
 		'name' => 'BlogPage',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:BlogPage',
 		'conflicts' => 'simpleblogpage',
+		'help' => 'Note: this extension has compatibility issues with MediaWiki 1.47 and is minimally maintained.',
 		'requires' => [
 			'extensions' => [
 				'comments',
 				'pollny',
 				'socialprofile',
 				'voteny',
+			],
+			'permissions' => [
+				'enable' => [
+					'managewiki-restricted',
+				],
 			],
 		],
 		'install' => [
@@ -2994,7 +3057,13 @@ $wgManageWikiExtensions = [
 		'description' => 'socialprofile-desc',
 		'conflicts' => false,
 		'help' => 'Note: This extension is highly complex, minimally maintained, and generates many bug reports from users. Consider using UserProfileV2 instead.',
-		'requires' => [],
+		'requires' => [
+			'permissions' => [
+				'enable' => [
+					'managewiki-restricted',
+				],
+			],
+		],
 		'install' => [
 			'sql' => [
 				'user_profile' => 'extensions/SocialProfile/UserProfile/sql/user_profile.sql',
@@ -3308,22 +3377,6 @@ $wgManageWikiExtensions = [
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:UploadsLink',
 		'conflicts' => false,
 		'requires' => [],
-		'section' => 'other',
-	],
-	'userpageeditprotection' => [
-		'name' => 'UserPageEditProtection',
-		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:UserPageEditProtection',
-		'conflicts' => false,
-		'requires' => [],
-		'install' => [
-			'permissions' => [
-				'sysop' => [
-					'permissions' => [
-						'editalluserpages',
-					],
-				],
-			],
-		],
 		'section' => 'other',
 	],
 	'userprofilev2' => [

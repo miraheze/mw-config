@@ -11,6 +11,7 @@
  * overridedefault: a string/array override default when no existing value exist.
  * help: string providing help information for the setting.
  * section: string name of groupings for settings.
+ * dropdown: list-multi only; set to false to show the options as a list of checkboxes instead of a dropdown.
  * requires: an array, string, or integer. See below for available types that can be used here.
  *
  * 'type' can be one of:
@@ -56,6 +57,9 @@
  * permissions: an array. Set to an array of permissions required for the setting to be visible.
  * state: a string. Can be either 'private' or 'public'. If set to 'private' this setting will only be visible on private wikis. If set to 'public' it will only be visible on public wikis.
  */
+
+// Defines variables needed in settings
+require_once __DIR__ . '/ContentSecurityPolicy.php';
 
 $wgManageWikiSettings = [
 	// Anti-Spam
@@ -610,6 +614,18 @@ $wgManageWikiSettings = [
 			'.mobile-hidden' => '.mobile-hidden'
 		],
 		'help' => 'Element with these CSS classes will be removed on mobile view pages. The <code>.hidden</code> and <code>.mobile-hidden</code> classes are used on FANDOM, and may be enabled for compatibility with FANDOM imports.',
+		'requires' => [],
+	],
+	'wgMirahezeMagicCSPEnabledServices' => [
+		'name' => 'Content Security Policy services',
+		'from' => 'mediawiki',
+		'global' => true,
+		'type' => 'list-multi',
+		'overridedefault' => $wgMirahezeMagicCSPEnabledServicesDefault,
+		'section' => 'csp',
+		'dropdown' => false,
+		'options' => $wgMirahezeMagicCSPServiceOptions,
+		'help' => 'Third party services that pages on this wiki are allowed to load content from. Sites selected here will be added to the CSP. See [[m:Help:Content_Security_Policy|Help:Content Security Policy]] for details.',
 		'requires' => [],
 	],
 
@@ -1198,6 +1214,16 @@ $wgManageWikiSettings = [
 		'help' => 'Use SyntaxHighlight_GeSHi extension to highlight syntax.',
 		'requires' => [],
 	],
+	'wmgScribuntoShareInvocationEnv' => [
+		'name' => 'Scribunto Share Invocation Environment',
+		'from' => 'scribunto',
+		'global' => true,
+		'type' => 'check',
+		'overridedefault' => false,
+		'help' => 'Reuse Lua environments between <code>#invoke</code> calls instead of creating a new one for each invocation. Significantly speeds up pages with a lot of <code>#invoke</code> calls, but modifications to global variables and built-in libraries in one call may still be present in another call on the same page. This may cause weird bugs on modules that declare or modify global variables.',
+		'section' => 'editing',
+		'requires' => [],
+	],
 	'wgPageCreationLog' => [
 		'name' => 'Page Creation Log',
 		'from' => 'mediawiki',
@@ -1447,6 +1473,15 @@ $wgManageWikiSettings = [
 		'overridedefault' => false,
 		'section' => 'editing',
 		'help' => 'This replaces the default CodeEditor with CodeMirror for all users.',
+		'requires' => [],
+	],
+	'wgCiteSubReferencing' => [
+		'name' => 'Cite Enable Sub-referencing',
+		'from' => 'cite',
+		'type' => 'check',
+		'overridedefault' => false,
+		'section' => 'editing',
+		'help' => 'Allows multiple references to different parts of the same source without repeating the full reference.',
 		'requires' => [],
 	],
 
@@ -2033,10 +2068,15 @@ $wgManageWikiSettings = [
 	'wgEmbedVideoRequireConsent' => [
 		'name' => 'EmbedVideo Require Consent',
 		'from' => 'embedvideo',
-		'type' => 'check',
+		'type' => 'list',
+		'options' => [
+			'Require consent each time' => true,
+			'Remember consent per service' => 'remember',
+			'Skip consent, load immediately' => false,
+		],
 		'overridedefault' => true,
 		'section' => 'media',
-		'help' => 'Only load the iframe if the user clicks it?',
+		'help' => 'Only load the video after the user chooses to continue?',
 		'requires' => [],
 	],
 	'wgRPUseMMVModule' => [
@@ -2699,6 +2739,16 @@ $wgManageWikiSettings = [
 	],
 
 	// Permissions
+	'wgRestrictUserPageEditing' => [
+		'name' => 'Restrict User Page Editing',
+		'from' => 'mediawiki',
+		'global' => true,
+		'type' => 'check',
+		'overridedefault' => false,
+		'section' => 'permissions',
+		'help' => 'Whether to restrict editing user pages to the page owner and users with the \'editalluserpages\' right.',
+		'requires' => [],
+	],
 	'wgWhitelistRead' => [
 		'name' => 'Whitelist Read',
 		'from' => 'mediawiki',
@@ -3566,6 +3616,57 @@ $wgManageWikiSettings = [
 		'help' => 'Enables default stuff to display on social profile pages by default',
 		'requires' => [],
 	],
+	'wmgUserProfileV2EnabledServices' => [
+		'name' => 'UserProfileV2 Profile Fields',
+		'from' => 'userprofilev2',
+		'type' => 'list-multi',
+		'options' => [
+			'Archive of Our Own' => 'ao3',
+			'Bilibili' => 'bilibili',
+			'Bluesky' => 'bluesky',
+			'DeviantArt' => 'deviantart',
+			'Discord' => 'discord',
+			'Douyin' => 'douyin',
+			'Facebook' => 'facebook',
+			'GitHub' => 'github',
+			'Instagram' => 'instagram',
+			'KakaoTalk' => 'kakaotalk',
+			'LINE' => 'line',
+			'LinkedIn' => 'linkedin',
+			'Linktree' => 'linktree',
+			'Mastodon' => 'mastodon',
+			'Niconico' => 'niconico',
+			'Pinterest' => 'pinterest',
+			'Pixiv' => 'pixiv',
+			'QQ' => 'qq',
+			'Qzone' => 'qzone',
+			'Reddit' => 'reddit',
+			'Roblox' => 'roblox',
+			'Steam' => 'steam',
+			'Telegram' => 'telegram',
+			'Threads' => 'threads',
+			'TikTok' => 'tiktok',
+			'Tumblr' => 'tumblr',
+			'Twitch' => 'twitch',
+			'VKontakte' => 'vkontakte',
+			'WeChat' => 'wechat',
+			'Weibo' => 'weibo',
+			'WhatsApp' => 'whatsapp',
+			'Wikimedia Meta-Wiki' => 'wikimedia',
+			'X (Twitter)' => 'twitter',
+			'Xiaohongshu' => 'xiaohongshu',
+			'YouTube' => 'youtube',
+			'Zhihu' => 'zhihu',
+		],
+		'overridedefault' => [
+			'discord',
+			'mastodon',
+			'twitter',
+		],
+		'section' => 'socialtools',
+		'help' => 'The social media services to display on user profiles.',
+		'requires' => [],
+	],
 	'wgContribScoreIgnoreBots' => [
 		'name' => 'Contrib Score Ignore Bots',
 		'from' => 'contributionscores',
@@ -3594,7 +3695,7 @@ $wgManageWikiSettings = [
 		'type' => 'skin',
 		'overridedefault' => 'vector-2022',
 		'section' => 'styling',
-		'help' => 'Changes the visual interface to the selected skin for all users, however it can be changed through user\'s preferences, unless the skin is added to <code>$wgSkipSkins</code> in the Preferences tab.',
+		'help' => 'Changes the visual interface to the selected skin for all users, however it can be changed through user\'s preferences, unless the skin is added to <code>$wgSkipSkins</code> in the Preferences tab. If the selected skin is not responsive (such as Vector legacy), consider enabling the MobileFrontend extension and the MinervaNeue skin to improve the mobile experience.',
 		'requires' => [],
 	],
 	'wgDefaultMobileSkin' => [
@@ -5020,13 +5121,13 @@ $wgManageWikiSettings = [
 		'help' => 'The query service Sparql endpoint',
 		'requires' => [],
 	],
-	'wgUnlinkedWikibaseStatementsParserFunc' => [
-		'name' => 'Enable Statements parser function for UnlinkedWikibase',
+	'wgUnlinkedWikibaseImitationMode' => [
+		'name' => 'Enable Wikibase imitation mode for UnlinkedWikibase',
 		'from' => 'unlinkedwikibase',
 		'type' => 'check',
 		'overridedefault' => false,
 		'section' => 'wikibase',
-		'help' => 'Allow the use of <code><nowiki>{{#statements:}}</nowiki></code> parser functions with UnlinkedWikibase.',
+		'help' => 'Enable Wikibase-compatible parser functions (<code><nowiki>{{#statements:}}</nowiki></code> and <code><nowiki>{{#property:}}</nowiki></code>) and Lua methods under the <code>mw.wikibase</code> namespace.',
 		'requires' => [],
 	],
 	'wgWBQualityConstraintsInstanceOfId' => [
