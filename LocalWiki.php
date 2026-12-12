@@ -1179,32 +1179,40 @@ switch ( $wi->dbname ) {
 					$html
 				);
 				$extract = '';
-				// Bound the scan so large pages never blow PCRE limits:
-				// examine at most M paragraphs on the already byte-bounded HTML.
-				$htmlSource = $html ?? '';
-				$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
-				$offset = 0;
-				$paragraphsChecked = 0;
-				while ( $paragraphsChecked < 10 &&
-					preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset )
-				) {
-					$paragraphsChecked++;
-					$match = $paragraphs[0][0];
-					$matchOffset = $paragraphs[0][1];
-					$paragraph = preg_replace( '/<br\b[^>]*>/i', ' ', $paragraphs[1][0] ) ?? $paragraphs[1][0];
-					$offset = $matchOffset + strlen( $match );
+				// Prefer the WikiSEO description if one is set for this page,
+				// otherwise fall back to scraping the first paragraph of the article.
+				$seoDesc = $output->getMetadata()->getPageProperty( 'wikiseo_description' )
+					?? $output->getMetadata()->getPageProperty( 'description' );
+				if ( $seoDesc !== null && $seoDesc !== '' ) {
+					$extract = trim( $seoDesc );
+				} else {
+					// Bound the scan so large pages never blow PCRE limits:
+					// examine at most M paragraphs on the already byte-bounded HTML.
+					$htmlSource = $html ?? '';
+					$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
+					$offset = 0;
+					$paragraphsChecked = 0;
+					while ( $paragraphsChecked < 10 &&
+						preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset )
+					) {
+						$paragraphsChecked++;
+						$match = $paragraphs[0][0];
+						$matchOffset = $paragraphs[0][1];
+						$paragraph = preg_replace( '/<br\b[^>]*>/i', ' ', $paragraphs[1][0] ) ?? $paragraphs[1][0];
+						$offset = $matchOffset + strlen( $match );
 
-					$extract = trim( preg_replace(
-						'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
-						' ',
-						html_entity_decode(
-							strip_tags( $paragraph ),
-							ENT_QUOTES | ENT_HTML5,
-							'UTF-8'
-						)
-					) ?? '' );
-					if ( $extract !== '' ) {
-						break;
+						$extract = trim( preg_replace(
+							'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
+							' ',
+							html_entity_decode(
+								strip_tags( $paragraph ),
+								ENT_QUOTES | ENT_HTML5,
+								'UTF-8'
+							)
+						) ?? '' );
+						if ( $extract !== '' ) {
+							break;
+						}
 					}
 				}
 				if ( $extract === '' ) {
@@ -1256,7 +1264,7 @@ switch ( $wi->dbname ) {
 							'accessory' => [
 								'type' => 11,
 								'media' => [
-									'url' => SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL(),
+									'url' => str_replace( ' ', '%20', SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL() ),
 								],
 								'description' => null,
 							],
@@ -1273,8 +1281,8 @@ switch ( $wi->dbname ) {
 										[
 											'type' => 2,
 											'style' => 5,
-											'label' => 'Page here',
-											'url' => $title->getCanonicalURL(),
+											'label' => $title->getText(),
+											'url' => str_replace( ' ', '%20', $title->getCanonicalURL() ),
 										],
 									],
 								],
