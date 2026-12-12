@@ -15,6 +15,7 @@ use MediaWiki\Parser\Sanitizer;
 use MediaWiki\Request\WebRequest;
 use MediaWiki\Skin\Skin;
 use MediaWiki\SpecialPage\DisabledSpecialPage;
+use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 
@@ -1320,17 +1321,154 @@ switch ( $wi->dbname ) {
 	case 'utgwiki':
 		$wgHooks['BeforePageDisplay'][] = 'onBeforePageDisplay';
 
-		function onBeforePageDisplay( OutputPage $output ) {
+		function onBeforePageDisplay( OutputPage $output ): void {
 			$title = $output->getTitle();
 
+			if ( $title === null ) {
+				return;
+			}
+
+			$isTargeted = $title->isMainPage() ||
+				in_array( $title->getPrefixedDBkey(), [ 'Legacy:Wiki', 'Dev:Wiki' ], true );
+			// Only act on current-revision article views
+			// (skip special pages, 404s, talk pages, edit/history, old revisions, diffs, and non-view actions)
 			if (
-				$title === null ||
-				(
-					!$title->isMainPage() &&
-					!in_array( $title->getPrefixedDBkey(), [ 'Legacy:Wiki', 'Dev:Wiki' ], true )
-				)
+				!$output->isArticle() ||
+				!$title->exists() ||
+				!$output->isRevisionCurrent() ||
+				$output->getRequest()->getCheck( 'diff' ) ||
+				( !$title->isContentPage() && !$isTargeted )
 			) {
 				return;
+			}
+
+			$embedJson = null;
+			if ( !$isTargeted ) {
+				// Bound the raw HTML before regex-processing so large pages
+				// cannot blow PCRE limits on the script/style strip below.
+				// 64 KiB keeps the lead on pages like 4-Way Team Swap whose
+				// first paragraph starts around byte 20,071.
+				$html = mb_strcut( $output->getHTML(), 0, 65536 );
+				$html = preg_replace(
+					'#<(script|style)\b[^>]*>.*?</\1>#is',
+					' ',
+					$html
+				);
+				$extract = '';
+				// Bound the scan so large pages never blow PCRE limits:
+				// examine at most M paragraphs on the already byte-bounded HTML.
+				$htmlSource = $html ?? '';
+				$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
+				$offset = 0;
+				$paragraphsChecked = 0;
+				while ( $paragraphsChecked < 10 &&
+					preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset )
+				) {
+					$paragraphsChecked++;
+					$match = $paragraphs[0][0];
+					$matchOffset = $paragraphs[0][1];
+					$paragraph = preg_replace( '/<br\b[^>]*>/i', ' ', $paragraphs[1][0] ) ?? $paragraphs[1][0];
+					$offset = $matchOffset + strlen( $match );
+
+					$extract = trim( preg_replace(
+						'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
+						' ',
+						html_entity_decode(
+							strip_tags( $paragraph ),
+							ENT_QUOTES | ENT_HTML5,
+							'UTF-8'
+						)
+					) ?? '' );
+					if ( $extract !== '' ) {
+						break;
+					}
+				}
+				if ( $extract === '' ) {
+					$extract = $title->getPrefixedText();
+				}
+
+				// Discord renders Text Display content as Markdown; escape it so wiki text appears literally
+				$content = preg_replace_callback(
+					'/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/',
+					static fn ( array $m ): string => '\\' . $m[0],
+					$extract
+				) ?? $extract;
+				if ( mb_strlen( $content ) > 1500 ) {
+					$content = mb_substr( $content, 0, 1497 );
+					// Don't leave a dangling backslash escape before the ellipsis
+					$trailingBackslashes = 0;
+					for ( $i = strlen( $content ) - 1; $i >= 0 && $content[$i] === '\\'; $i-- ) {
+						$trailingBackslashes++;
+					}
+					if ( $trailingBackslashes % 2 === 1 ) {
+						$content = mb_substr( $content, 0, mb_strlen( $content ) - 1 );
+					}
+					$content .= '...';
+				}
+
+				$metadata = $output->getMetadata();
+				$imageFile = $metadata->getPageProperty( 'page_image_free' ) ??
+					$metadata->getPageProperty( 'page_image' );
+				// Discord caps the whole serialized component embed at 3,000 bytes.
+				// Shorten the excerpt until it fits; if it still cannot fit,
+				// fall back to the standard preview below.
+				$contentLength = mb_strlen( $content );
+				for ( $len = $contentLength; $len >= 0; $len -= 100 ) {
+					$tryContent = mb_substr( $content, 0, $len );
+					// Avoid leaving a dangling backslash escape at the cut point.
+					$trailingBackslashes = 0;
+					for ( $i = strlen( $tryContent ) - 1; $i >= 0 && ord( $tryContent[$i] ) === 92; $i-- ) {
+						$trailingBackslashes++;
+					}
+					if ( $trailingBackslashes % 2 === 1 && $len > 0 ) {
+						$tryContent = mb_substr( $tryContent, 0, mb_strlen( $tryContent ) - 1 );
+					}
+
+					$tryComponent = [ 'type' => 10, 'content' => $tryContent ];
+					if ( $imageFile !== null && $imageFile !== '' ) {
+						$tryComponent = [
+							'type' => 9,
+							'components' => [ $tryComponent ],
+							'accessory' => [
+								'type' => 11,
+								'media' => [
+									'url' => SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL(),
+								],
+								'description' => null,
+							],
+						];
+					}
+					$tryEmbed = [
+						'component' => [
+							'type' => 17,
+							'components' => [
+								$tryComponent,
+								[
+									'type' => 1,
+									'components' => [
+										[
+											'type' => 2,
+											'style' => 5,
+											'label' => 'Page here',
+											'url' => $title->getCanonicalURL(),
+										],
+									],
+								],
+							],
+						],
+					];
+					$candidate = json_encode(
+						$tryEmbed,
+						JSON_UNESCAPED_SLASHES |
+						JSON_UNESCAPED_UNICODE |
+						JSON_HEX_TAG |
+						JSON_INVALID_UTF8_SUBSTITUTE
+					);
+					if ( $candidate !== false && strlen( $candidate ) <= 3000 ) {
+						$embedJson = $candidate;
+						break;
+					}
+				}
 			}
 
 			$output->addHeadItem(
@@ -1384,6 +1522,19 @@ switch ( $wi->dbname ) {
 				}
 			</script>'
 			);
+			if ( $embedJson !== null ) {
+				$output->addHeadItem(
+					'discord-component-embed',
+					Html::rawElement(
+						'script',
+						[
+							'id' => 'discord:component-embed',
+							'type' => 'application/json',
+						],
+						$embedJson
+					)
+				);
+			}
 		}
 
 		break;
