@@ -1168,15 +1168,20 @@ switch ( $wi->dbname ) {
 
 			$embedJson = null;
 			if ( !$isTargeted ) {
+				// Bound the raw HTML before regex-processing so large pages
+				// cannot blow PCRE limits on the script/style strip below.
+				// 64 KiB keeps the lead on pages like 4-Way Team Swap whose
+				// first paragraph starts around byte 20,071.
+				$html = mb_strcut( $output->getHTML(), 0, 65536 );
 				$html = preg_replace(
 					'#<(script|style)\b[^>]*>.*?</\1>#is',
 					' ',
-					$output->getHTML()
+					$html
 				);
 				$extract = '';
 				// Bound the scan so large pages never blow PCRE limits:
-				// only examine the first N bytes and at most M paragraphs.
-				$htmlSource = mb_substr( $html ?? '', 0, 8192 );
+				// examine at most M paragraphs on the already byte-bounded HTML.
+				$htmlSource = $html ?? '';
 				$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
 				$offset = 0;
 				$paragraphsChecked = 0;
