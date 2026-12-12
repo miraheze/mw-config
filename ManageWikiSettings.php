@@ -1079,29 +1079,6 @@ $wgManageWikiSettings = [
 		'help' => 'Enables WikiEditor\'s Realtime Preview mode which shows you a realtime preview of your edits in a side pane.',
 		'requires' => [],
 	],
-	'wgMFUseDesktopSpecialEditWatchlistPage' => [
-		'name' => 'MobileFrontend Use Desktop Special Edit Watchlist Page',
-		'from' => 'mobilefrontend',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'amc',
-			'beta',
-			'base',
-		],
-		'options' => [
-			'AMC' => 'amc',
-			'Beta feature' => 'beta',
-			'Default' => 'base',
-		],
-		'overridedefault' => [
-			'amc' => true,
-			'beta' => false,
-			'base' => false,
-		],
-		'section' => 'editing',
-		'help' => 'Enables the desktop version of the Special:EditWatchlist page, can be overriden by user preferences.',
-		'requires' => [],
-	],
 	'wgVisualEditorEnableWikitext' => [
 		'name' => 'Enable VisualEditor Wikitext mode',
 		'from' => 'visualeditor',
@@ -1989,15 +1966,6 @@ $wgManageWikiSettings = [
 		'help' => 'This option allows you to use the Wikimedia Commons file database on your wiki. This is a performance optimised version of the core <code>$wgUseInstantCommons</code>.',
 		'requires' => [],
 	],
-	'wgMFLazyLoadSkipSmallImages' => [
-		'name' => 'MobileFrontend Lazy Load Skip Small Images',
-		'from' => 'mobilefrontend',
-		'type' => 'check',
-		'overridedefault' => false,
-		'section' => 'media',
-		'help' => 'Skip lazy-loading transforms on small-dimensions images.',
-		'requires' => [],
-	],
 	'wgMirahezeCommons' => [
 		'name' => 'Enable Miraheze Commons (linking to commons.miraheze.org)',
 		'from' => 'mediawiki',
@@ -2536,15 +2504,6 @@ $wgManageWikiSettings = [
 		'help' => 'Opts your wiki out of global Miraheze notices, only showing important notices.',
 		'requires' => [],
 	],
-	'wgMinervaEnableSiteNotice' => [
-		'name' => 'Minerva Sitenotice',
-		'from' => 'minervaneue',
-		'type' => 'check',
-		'overridedefault' => true,
-		'section' => 'notifications',
-		'help' => 'Display the Sitenotice on the Minerva skin.',
-		'requires' => [],
-	],
 	'wgDismissableSiteNoticeForAnons' => [
 		'name' => 'Dismissable Site Notice For Anons',
 		'from' => 'dismissablesitenotice',
@@ -2788,15 +2747,6 @@ $wgManageWikiSettings = [
 		'overridedefault' => [],
 		'section' => 'preferences',
 		'help' => 'An array of preferences to hide from Special:Preferences.',
-		'requires' => [],
-	],
-	'wgMFEnableMobilePreferences' => [
-		'name' => 'MobileFrontend Mobile Preferences',
-		'from' => 'mobilefrontend',
-		'type' => 'check',
-		'overridedefault' => false,
-		'section' => 'preferences',
-		'help' => 'Enable mobile preferences in Special:Preferences (currently only accessible via desktop). Currently this allows users to disable many of mobile\'s special page optimisations.',
 		'requires' => [],
 	],
 	'wgSkipSkins' => [
@@ -3849,26 +3799,6 @@ $wgManageWikiSettings = [
 		'help' => 'Enable the font-size options for mobile users.',
 		'requires' => [],
 	],
-	'wgMFLazyLoadImages' => [
-		'name' => 'MobileFrontend Lazy Load Images',
-		'from' => 'mobilefrontend',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'beta',
-			'base',
-		],
-		'options' => [
-			'Beta feature' => 'beta',
-			'Default' => 'base',
-		],
-		'overridedefault' => [
-			'beta' => true,
-			'base' => true,
-		],
-		'section' => 'media',
-		'help' => 'Loads images lazily when they come close to the viewport, this setting does not respect $wgNativeImageLazyLoading, so you will need to set this one separetly.',
-		'requires' => [],
-	],
 	'wgMFShowMobileViewToTablets' => [
 		'name' => 'MobileFrontend Show Mobile View To Tablets',
 		'from' => 'mobilefrontend',
@@ -3882,29 +3812,6 @@ $wgManageWikiSettings = [
 				'value' => true,
 			]
 		],
-	],
-	'wgMinervaNightMode' => [
-		'name' => 'Minerva Enable Dark Mode',
-		'from' => 'minervaneue',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'amc',
-			'base',
-			'loggedin',
-		],
-		'options' => [
-			'AMC' => 'amc',
-			'Default' => 'base',
-			'Logged in' => 'loggedin',
-		],
-		'overridedefault' => [
-			'amc' => true,
-			'base' => true,
-			'loggedin' => true,
-		],
-		'section' => 'styling',
-		'help' => 'Enable Minerva\'s dark mode for users with these features enabled.',
-		'requires' => [],
 	],
 	'wgWordmark' => [
 		'name' => 'Wordmark',
@@ -4949,18 +4856,12 @@ $wgManageWikiSettings = [
 		'from' => 'mobilefrontend',
 		'type' => 'list-multi-bool',
 		'allopts' => [
-			'search',
-			'watchlist',
 			'tagline',
 		],
 		'options' => [
-			'Search' => 'search',
-			'Watchlist' => 'watchlist',
 			'Tagline' => 'tagline',
 		],
 		'overridedefault' => [
-			'search' => false,
-			'watchlist' => false,
 			'tagline' => false,
 		],
 		'section' => 'wikibase',
