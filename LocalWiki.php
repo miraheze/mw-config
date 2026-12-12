@@ -1166,6 +1166,7 @@ switch ( $wi->dbname ) {
 				return;
 			}
 
+			$embedJson = null;
 			if ( !$isTargeted ) {
 				$html = preg_replace(
 					'#<(script|style)\b[^>]*>.*?</\1>#is',
@@ -1173,10 +1174,16 @@ switch ( $wi->dbname ) {
 					$output->getHTML()
 				);
 				$extract = '';
-				$htmlSource = $html ?? '';
+				// Bound the scan so large pages never blow PCRE limits:
+				// only examine the first N bytes and at most M paragraphs.
+				$htmlSource = mb_substr( $html ?? '', 0, 8192 );
 				$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
 				$offset = 0;
-				while ( preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset ) ) {
+				$paragraphsChecked = 0;
+				while ( $paragraphsChecked < 10 &&
+					preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset )
+				) {
+					$paragraphsChecked++;
 					$match = $paragraphs[0][0];
 					$matchOffset = $paragraphs[0][1];
 					$paragraph = preg_replace( '/<br\b[^>]*>/i', ' ', $paragraphs[1][0] ) ?? $paragraphs[1][0];
@@ -1221,68 +1228,66 @@ switch ( $wi->dbname ) {
 				$metadata = $output->getMetadata();
 				$imageFile = $metadata->getPageProperty( 'page_image_free' ) ??
 					$metadata->getPageProperty( 'page_image' );
-				$textComponent = [
-					'type' => 10,
-					'content' => $content,
-				];
-				if ( $imageFile !== null && $imageFile !== '' ) {
-					$contentComponent = [
-						'type' => 9,
-						'components' => [ $textComponent ],
-						'accessory' => [
-							'type' => 11,
-							'media' => [
-								'url' => SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL(),
-							],
-							'description' => null,
-						],
-					];
-				} else {
-					$contentComponent = $textComponent;
-				}
+				// Discord caps the whole serialized component embed at 3,000 bytes.
+				// Shorten the excerpt until it fits; if it still cannot fit,
+				// fall back to the standard preview below.
+				$contentLength = mb_strlen( $content );
+				for ( $len = $contentLength; $len >= 0; $len -= 100 ) {
+					$tryContent = mb_substr( $content, 0, $len );
+					// Avoid leaving a dangling backslash escape at the cut point.
+					$trailingBackslashes = 0;
+					for ( $i = strlen( $tryContent ) - 1; $i >= 0 && ord( $tryContent[$i] ) === 92; $i-- ) {
+						$trailingBackslashes++;
+					}
+					if ( $trailingBackslashes % 2 === 1 && $len > 0 ) {
+						$tryContent = mb_substr( $tryContent, 0, mb_strlen( $tryContent ) - 1 );
+					}
 
-				$embed = [
-					'component' => [
-						'type' => 17,
-						'components' => [
-							$contentComponent,
-							[
-								'type' => 1,
-								'components' => [
-									[
-										'type' => 2,
-										'style' => 5,
-										'label' => 'Page here',
-										'url' => $title->getCanonicalURL(),
+					$tryComponent = [ 'type' => 10, 'content' => $tryContent ];
+					if ( $imageFile !== null && $imageFile !== '' ) {
+						$tryComponent = [
+							'type' => 9,
+							'components' => [ $tryComponent ],
+							'accessory' => [
+								'type' => 11,
+								'media' => [
+									'url' => SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL(),
+								],
+								'description' => null,
+							],
+						];
+					}
+					$tryEmbed = [
+						'component' => [
+							'type' => 17,
+							'components' => [
+								$tryComponent,
+								[
+									'type' => 1,
+									'components' => [
+										[
+											'type' => 2,
+											'style' => 5,
+											'label' => 'Page here',
+											'url' => $title->getCanonicalURL(),
+										],
 									],
 								],
 							],
 						],
-					],
-				];
-				$embedJson = json_encode(
-					$embed,
-					JSON_UNESCAPED_SLASHES |
-					JSON_UNESCAPED_UNICODE |
-					JSON_HEX_TAG |
-					JSON_INVALID_UTF8_SUBSTITUTE
-				);
-				if ( $embedJson === false ) {
-					return;
+					];
+					$candidate = json_encode(
+						$tryEmbed,
+						JSON_UNESCAPED_SLASHES |
+						JSON_UNESCAPED_UNICODE |
+						JSON_HEX_TAG |
+						JSON_INVALID_UTF8_SUBSTITUTE
+					);
+					if ( $candidate !== false && strlen( $candidate ) <= 3000 ) {
+						$embedJson = $candidate;
+						break;
+					}
 				}
-
-				$output->addHeadItem(
-					'discord-component-embed',
-					Html::rawElement(
-						'script',
-						[
-							'id' => 'discord:component-embed',
-							'type' => 'application/json',
-						],
-						$embedJson
-					)
-				);
-				return;
 			}
 
 			$output->addHeadItem(
@@ -1336,6 +1341,19 @@ switch ( $wi->dbname ) {
 				}
 			</script>'
 			);
+			if ( $embedJson !== null ) {
+				$output->addHeadItem(
+					'discord-component-embed',
+					Html::rawElement(
+						'script',
+						[
+							'id' => 'discord:component-embed',
+							'type' => 'application/json',
+						],
+						$embedJson
+					)
+				);
+			}
 		}
 
 		break;
