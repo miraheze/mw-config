@@ -1205,15 +1205,6 @@ $wgManageWikiSettings = [
 		'help' => 'Set this to use it when editing Module pages.',
 		'requires' => [],
 	],
-	'wgScribuntoUseGeSHi' => [
-		'name' => 'Scribunto Use GeSHi (SyntaxHighlight)',
-		'from' => 'syntaxhighlight_geshi',
-		'type' => 'check',
-		'overridedefault' => true,
-		'section' => 'editing',
-		'help' => 'Use SyntaxHighlight_GeSHi extension to highlight syntax.',
-		'requires' => [],
-	],
 	'wmgScribuntoShareInvocationEnv' => [
 		'name' => 'Scribunto Share Invocation Environment',
 		'from' => 'scribunto',
