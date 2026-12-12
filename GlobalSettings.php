@@ -429,24 +429,6 @@ if ( $wi->isAnyOfExtensionsActive( 'WikibaseClient', 'WikibaseRepository' ) ) {
 	require_once '/srv/mediawiki/config/Wikibase.php';
 }
 
-$wgVirtualRestConfig = [
-	'modules' => [
-		'parsoid' => [
-			'url' => 'https://mw-lb.miraheze.org/w/rest.php',
-			'domain' => $wi->server,
-			'prefix' => $wi->dbname,
-			'forwardCookies' => (bool)$cwPrivate,
-			'restbaseCompat' => false,
-		],
-	],
-	'global' => [
-		'domain' => $wgCanonicalServer,
-		'timeout' => 360,
-		'forwardCookies' => false,
-		'HTTPProxy' => null,
-	],
-];
-
 /**
  * Increase the time that entries are kept in the stash when Moderation is enabled
  * so that they are not deleted by cleanupUploadStash.php before they have
@@ -932,13 +914,6 @@ if ( $wi->isExtensionActive( 'TimedMediaHandler' ) ) {
 	$wgTranscodeBackgroundTimeLimit *= $wgFFmpegThreads;
 }
 
-// Vector
-$vectorVersion = $wgDefaultSkin === 'vector-2022' ? '2' : '1';
-$wgVectorDefaultSkinVersionForExistingAccounts = $vectorVersion;
-
-// Don't need a global here
-unset( $vectorVersion );
-
 // Licensing variables
 
 $mirahost = $wi->isBeta() ? 'mirabeta' : 'miraheze';
@@ -1182,20 +1157,6 @@ $wgPoolCountClientConf = [
 	'timeout' => 0.5,
 	'connect_timeout' => 0.01,
 ];
-
-// Mathoid
-$mathoidHosts = [
-	'http://10.0.15.150:10044',
-	'http://10.0.16.157:10044',
-	'http://10.0.17.144:10044',
-	'http://10.0.18.106:10044',
-];
-
-$wgMathMathMLUrl = $wi->isBeta() ?
-	'http://10.0.15.118:10044' :
-	$mathoidHosts[array_rand( $mathoidHosts )];
-$wgMathSvgRenderer = 'mathoid';
-$wgMathUseInternalRestbasePath = false;
 
 // ConfirmEdit (hCaptcha)
 $wgCaptchaClass = HCaptcha::class;

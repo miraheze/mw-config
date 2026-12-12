@@ -79,7 +79,6 @@ $proxyGlobals = [
 	'wgDiscordCurlProxy',
 	'wgCopyUploadProxy',
 	'wgMediaModerationHttpProxy',
-	'wgMathHTTPProxy',
 	'wgRottenLinksHTTPProxy',
 	'wgRSSProxy',
 	'wgTorBlockProxy',
@@ -7061,9 +7060,6 @@ $wgConf->settings += [
 	// Score
 	'wgScoreImageMagickConvert' => [
 		'ext-Score' => '/usr/bin/convert',
-	],
-	'wgScoreSafeMode' => [
-		'ext-Score' => true,
 	],
 
 	// ScratchBlocks
