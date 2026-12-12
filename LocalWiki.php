@@ -259,7 +259,7 @@ switch ( $wi->dbname ) {
 	case 'frdoorswiki':
 	case 'pldoorswiki':
 	case 'ptbrdoorswiki':
-	case 'rudoorswiki':
+	case 'rudoorswikiwiki':
 	case 'zhdoorswiki':
 		// T15986: read files from doorswiki while keeping local uploads
 		wfLoadExtension( 'GlobalUsage' );
