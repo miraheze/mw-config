@@ -653,6 +653,7 @@ $wgMirahezeMagicCSPServices = [
 				'*.wikipedia.org',
 				'mediawiki.org',
 				'*.mediawiki.org',
+				'tools-static.wmflabs.org',
 			],
 			'img-src' => [
 				'wikimedia.org',
@@ -703,6 +704,7 @@ $wgMirahezeMagicCSPServices = [
 				'mediawiki.org',
 				'*.mediawiki.org',
 				'wikidata.org',
+				'tools-static.wmflabs.org',
 			],
 			'img-src' => [
 				'wikimedia.org',
