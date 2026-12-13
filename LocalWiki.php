@@ -1357,12 +1357,17 @@ switch ( $wi->dbname ) {
 					$html
 				);
 				$extract = '';
-				// Prefer the WikiSEO description if one is set for this page,
-				// otherwise fall back to scraping the first paragraph of the article.
-				$seoDesc = $output->getMetadata()->getPageProperty( 'wikiseo_description' )
-					?? $output->getMetadata()->getPageProperty( 'description' );
-				if ( $seoDesc !== null && $seoDesc !== '' ) {
-					$extract = trim( $seoDesc );
+				$isDescriptionFallback = false;
+				// use the WikiSEO description unless it only contains a full stop.
+				$metadata = $output->getMetadata();
+				$seoDesc = $metadata->getPageProperty( 'description' );
+				$seoDesc = trim( preg_replace(
+					'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
+					' ',
+					$seoDesc ?? ''
+					) ?? '' );
+				if ( $seoDesc !== '' && $seoDesc !== '.' ) {
+					$extract = $seoDesc;
 				} else {
 					// Bound the scan so large pages never blow PCRE limits:
 					// examine at most M paragraphs on the already byte-bounded HTML.
@@ -1394,15 +1399,17 @@ switch ( $wi->dbname ) {
 					}
 				}
 				if ( $extract === '' ) {
-					$extract = $title->getPrefixedText();
+					$extract = '-# No description available';
+					$isDescriptionFallback = true;
 				}
 
 				// Discord renders Text Display content as Markdown; escape it so wiki text appears literally
-				$content = preg_replace_callback(
-					'/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/',
-					static fn ( array $m ): string => '\\' . $m[0],
-					$extract
-				) ?? $extract;
+				$content = $isDescriptionFallback ? $extract :
+					preg_replace_callback(
+						'/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/',
+						static fn ( array $m ): string => '\\' . $m[0],
+						$extract
+					) ?? $extract;
 				if ( mb_strlen( $content ) > 1500 ) {
 					$content = mb_substr( $content, 0, 1497 );
 					// Don't leave a dangling backslash escape before the ellipsis
@@ -1416,9 +1423,12 @@ switch ( $wi->dbname ) {
 					$content .= '...';
 				}
 
-				$metadata = $output->getMetadata();
 				$imageFile = $metadata->getPageProperty( 'page_image_free' ) ??
 					$metadata->getPageProperty( 'page_image' );
+				$buttonLabel = $title->getText();
+				if ( mb_strlen( $buttonLabel ) > 80 ) {
+					$buttonLabel = mb_substr( $buttonLabel, 0, 77 ) . '...';
+				}
 				// Discord caps the whole serialized component embed at 3,000 bytes.
 				// Shorten the excerpt until it fits; if it still cannot fit,
 				// fall back to the standard preview below.
@@ -1442,7 +1452,7 @@ switch ( $wi->dbname ) {
 							'accessory' => [
 								'type' => 11,
 								'media' => [
-									'url' => str_replace( ' ', '%20', SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL() ),
+									'url' => SpecialPage::getTitleFor( 'Filepath', $imageFile )->getCanonicalURL(),
 								],
 								'description' => null,
 							],
@@ -1459,8 +1469,8 @@ switch ( $wi->dbname ) {
 										[
 											'type' => 2,
 											'style' => 5,
-											'label' => $title->getText(),
-											'url' => str_replace( ' ', '%20', $title->getCanonicalURL() ),
+											'label' => $buttonLabel,
+											'url' => $title->getCanonicalURL(),
 										],
 									],
 								],
