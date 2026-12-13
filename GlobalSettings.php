@@ -1,8 +1,11 @@
 <?php
 
 use MediaWiki\Auth\LocalPasswordPrimaryAuthenticationProvider;
+use MediaWiki\Extension\Chart\JCChartContent;
 use MediaWiki\Extension\ConfirmEdit\hCaptcha\HCaptcha;
 use MediaWiki\Extension\ConfirmEdit\Store\CaptchaCacheStore;
+use MediaWiki\Extension\JsonConfig\JCMapDataContent;
+use MediaWiki\Extension\JsonConfig\JCTabularContent;
 use MediaWiki\FileRepo\ForeignDBViaLBRepo;
 use MediaWiki\Password\InvalidPassword;
 use MediaWiki\PoolCounter\PoolCounterClient;
@@ -681,37 +684,6 @@ if ( !$wi->isExtensionActive( 'wikiseo' ) ) {
 	$wgSkinMetaTags = [ 'og:title', 'og:type' ];
 }
 
-if ( $wi->isExtensionActive( 'Chart' ) ) {
-	if ($wi->isBeta()) {
-		$wgChartServiceUrl = 'http://test151.fsslc.wtnet:6284/v1/chart/render';
-	} else {
-		// FIXME: decide which mwtask server should go here
-		$wgChartServiceUrl = 'http://mwtask181.fsslc.wtnet:6284/v1/chart/render';
-	}
-
-	// This differs from the default configuration upstream. Upstream uses .tab
-	// to store chart data and forces this to happen on commons. Wikis likely prefer
-	// charts to be stored locally by default, but we don't want to break the existing
-	// JsonConfig behavior of storing .tab pages on commons, so we create a local .data
-	// suffix for storing chart data.
-	$wgJsonConfigModels['ChartData.JsonConfig'] = 'JsonConfig\JCTabularContent';
-	$wgJsonConfigs['ChartData.JsonConfig'] = [
-		'namespace' => 486,
-		'nsName' => 'Data',
-		'pattern' => '/.\.data$/',
-		'license' => 'CC0-1.0',
-		'isLocal' => true,
-	];
-	$wgJsonConfigModels['Chart.JsonConfig'] = 'MediaWiki\Extension\Chart\JCChartContent';
-	$wgJsonConfigs['Chart.JsonConfig'] = [
-		'namespace' => 486,
-		'nsName' => 'Data',
-		'pattern' => '/.\.chart$/',
-		'license' => 'CC0-1.0',
-		'isLocal' => true,
-	];
-}
-
 // $wgFooterIcons
 if ( (bool)$wmgWikiapiaryFooterPageName ) {
 	$wgFooterIcons['wikiapairy']['wikiapiary'] = [
@@ -886,10 +858,10 @@ if ( !preg_match( '/(miraheze|mirabeta|nexttide|wikitide)\.org$/', $wi->server )
 
 // JsonConfig
 if ( $wi->isExtensionActive( 'JsonConfig' ) ) {
-	$wgJsonConfigModels[ 'Map.JsonConfig' ] = 'JsonConfig\JCMapDataContent';
-	$wgJsonConfigModels[ 'Tabular.JsonConfig' ] = 'JsonConfig\JCTabularContent';
+	$wgJsonConfigModels['Map.JsonConfig'] = JCMapDataContent::class;
+	$wgJsonConfigModels['Tabular.JsonConfig'] = JCTabularContent::class;
 
-	$wgJsonConfigs[ 'Map.JsonConfig' ] = [
+	$wgJsonConfigs['Map.JsonConfig'] = [
 		'namespace' => 486,
 		'nsName' => 'Data',
 		// page name must end in ".map", and contain at least one symbol
@@ -897,11 +869,11 @@ if ( $wi->isExtensionActive( 'JsonConfig' ) ) {
 		'license' => 'CC-BY-SA 4.0',
 		'isLocal' => false,
 	];
-	$wgJsonConfigs[ 'Tabular.JsonConfig' ] = [
+	$wgJsonConfigs['Tabular.JsonConfig'] = [
 		'namespace' => 486,
 		'nsName' => 'Data',
 		// page name must end in ".tab" or ".tabx", and contain at least one symbol
-		'pattern' => '/.\.tab|x$/',
+		'pattern' => '/.\.tabx?$/',
 		'license' => 'CC-BY-SA 4.0',
 		'isLocal' => false,
 	];
@@ -920,6 +892,43 @@ if ( $wi->isExtensionActive( 'JsonConfig' ) ) {
 			'url' => 'https://commons.miraheze.org/w/api.php'
 		];
 	}
+}
+
+if ( $wi->isExtensionActive( 'Chart' ) ) {
+	if ( $wi->isBeta() ) {
+		$wgChartServiceUrl = 'http://10.0.15.118:6284/v1/chart/render';
+	} else {
+		$chartHosts = [
+			'http://10.0.15.150:6284',
+			'http://10.0.16.157:6284',
+			'http://10.0.17.144:6284',
+			'http://10.0.18.106:6284',
+		];
+		$wgChartServiceUrl = $chartHosts[array_rand( $chartHosts )] . '/v1/chart/render';
+		unset( $chartHosts );
+	}
+
+	// This differs from the default configuration upstream. Upstream uses .tab
+	// to store chart data and forces this to happen on commons. Wikis likely prefer
+	// charts to be stored locally by default, but we don't want to break the existing
+	// JsonConfig behavior of storing .tab pages on commons, so we create a local .data
+	// suffix for storing chart data.
+	$wgJsonConfigs['ChartData.JsonConfig'] = [
+		'namespace' => 486,
+		'nsName' => 'Data',
+		'pattern' => '/.\.data$/',
+		'license' => 'CC-BY-SA 4.0',
+		'isLocal' => true,
+		'model' => 'Tabular.JsonConfig',
+	];
+	$wgJsonConfigModels['Chart.JsonConfig'] = JCChartContent::class;
+	$wgJsonConfigs['Chart.JsonConfig'] = [
+		'namespace' => 486,
+		'nsName' => 'Data',
+		'pattern' => '/.\.chart$/',
+		'license' => 'CC-BY-SA 4.0',
+		'isLocal' => true,
+	];
 }
 
 if ( $wi->isExtensionActive( 'TimedMediaHandler' ) ) {
