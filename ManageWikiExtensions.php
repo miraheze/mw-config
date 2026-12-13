@@ -2180,7 +2180,7 @@ $wgManageWikiExtensions = [
 			],
 		],
 		'section' => 'other',
-		'help' => 'This extension works differently compared with the documentation on mediawiki.org. Instead of creating chart data pages with suffix .tab, use the .data suffix instead. See [[m:Help:Chart|Help:Chart]] for details.',
+		'help' => 'This extension works differently compared with the documentation on mediawiki.org. Instead of creating chart data pages with suffix .tab, use the .data suffix instead. See [[m:Help:Chart|Help:Chart]] for details. This extension will not work if your wiki already has a custom namespace on ManageWiki named "Data".',
 	],
 	'cirrussearch' => [
 		'name' => 'CirrusSearch',
