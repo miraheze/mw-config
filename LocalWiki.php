@@ -1357,7 +1357,6 @@ switch ( $wi->dbname ) {
 					$html
 				);
 				$extract = '';
-				$isDescriptionFallback = false;
 				// use a manual WikiSEO description unless it only contains a full stop.
 				$metadata = $output->getMetadata();
 				$seoDesc = $metadata->getPageProperty( 'description' );
@@ -1408,8 +1407,7 @@ switch ( $wi->dbname ) {
 				}
 
 				// Discord renders Text Display content as Markdown; escape it so wiki text appears literally
-				$content = $isDescriptionFallback ? $extract :
-					preg_replace_callback(
+				$content = preg_replace_callback(
 						'/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/',
 						static fn ( array $m ): string => '\\' . $m[0],
 						$extract
