@@ -63,11 +63,7 @@ if ( $mainPageRoot && $requestUri !== '/' && $requestMethod !== 'POST' ) {
 }
 
 require_once MirahezeFunctions::getMediaWiki( 'includes/PHPVersionCheck.php' );
-if ( class_exists( PHPVersionCheck::class ) ) {
-	new PHPVersionCheck( 'html', dirname( $_SERVER['SCRIPT_NAME'] ?? '' ) )->run();
-} else {
-	wfEntryPointCheck( 'html', dirname( $_SERVER['SCRIPT_NAME'] ?? '' ) );
-}
+new PHPVersionCheck( 'html', dirname( $_SERVER['SCRIPT_NAME'] ?? '' ) )->run();
 
 new ActionEntryPoint(
 	RequestContext::getMain(),
