@@ -79,7 +79,6 @@ $proxyGlobals = [
 	'wgDiscordCurlProxy',
 	'wgCopyUploadProxy',
 	'wgMediaModerationHttpProxy',
-	'wgMathHTTPProxy',
 	'wgRottenLinksHTTPProxy',
 	'wgRSSProxy',
 	'wgTorBlockProxy',
@@ -3871,10 +3870,6 @@ $wgConf->settings += [
 		'commonswiki' => 'meta',
 	],
 	'wgJsonConfigModels' => [
-		'default' => [
-			'Map.JsonConfig' => JsonConfig\JCMapDataContent::class,
-			'Tabular.JsonConfig' => JsonConfig\JCTabularContent::class,
-		],
 		'+ftlmultiversewiki' => [
 			'Data.JsonConfig' => null,
 		],
@@ -5101,9 +5096,6 @@ $wgConf->settings += [
 	],
 
 	// MinervaNeue
-	'wgMinervaEnableSiteNotice' => [
-		'default' => true,
-	],
 	'wgMinervaApplyKnownTemplateHacks' => [
 		'default' => true,
 		'isvwiki' => false,
@@ -5137,18 +5129,6 @@ $wgConf->settings += [
 		],
 	],
 	'wgMinervaAdvancedMainMenu' => [
-		'default' => [
-			'base' => false,
-			'beta' => false,
-			'amc' => true,
-		],
-		'isvwiki' => [
-			'base' => true,
-			'beta' => true,
-			'amc' => true,
-		],
-	],
-	'wgMinervaPersonalMenu' => [
 		'default' => [
 			'base' => false,
 			'beta' => false,
@@ -5461,9 +5441,6 @@ $wgConf->settings += [
 	],
 	'wgMFDisplayWikibaseDescriptions' => [
 		'default' => [
-			'search' => false,
-			'nearby' => false,
-			'watchlist' => false,
 			'tagline' => false,
 		],
 	],
@@ -5475,9 +5452,6 @@ $wgConf->settings += [
 			'beta' => true,
 			'base' => true,
 		],
-	],
-	'wgMFEnableMobilePreferences' => [
-		'default' => false,
 	],
 	'wgMFEnableVEWikitextEditor' => [
 		'default' => false,
@@ -5494,15 +5468,6 @@ $wgConf->settings += [
 	'wgMFFallbackEditor' => [
 		'default' => 'visual',
 	],
-	'wgMFLazyLoadImages' => [
-		'default' => [
-			'beta' => true,
-			'base' => true,
-		]
-	],
-	'wgMFLazyLoadSkipSmallImages' => [
-		'default' => false,
-	],
 	'wgMFLogWrappedInfoboxes' => [
 		'default' => true,
 	],
@@ -5512,14 +5477,6 @@ $wgConf->settings += [
 	'wgMFNoindexPages' => [
 		'ext-MobileFrontend' => false,
 	],
-	'wgMFQueryPropModules' => [
-		'default' => [
-			'pageprops',
-		],
-		'gratisdatawiki' => [
-			'entityterms',
-		],
-	],
 	'wgMFRemovableClasses' => [
 		'default' => [
 			'beta' => [],
@@ -5528,17 +5485,6 @@ $wgConf->settings += [
 				'.vertical-navbox',
 				'.nomobile',
 			],
-		],
-	],
-	'wgMFSearchAPIParams' => [
-		'default' => [
-			'ppprop' => 'displaytitle',
-		],
-		'famedatawiki' => [
-			'wbetterms' => 'label',
-		],
-		'gratisdatawiki' => [
-			'wbetterms' => 'label',
 		],
 	],
 	'wgMFSearchGenerator' => [
@@ -5564,22 +5510,8 @@ $wgConf->settings += [
 	'wgMFShowMobileViewToTablets' => [
 		'default' => true,
 	],
-	'wgMFUseDesktopSpecialEditWatchlistPage' => [
-		'default' => [
-			'base' => false,
-			'beta' => false,
-			'amc' => true,
-		],
-	],
 	'wgMFUseWikibase' => [
 		'default' => false,
-	],
-	'wgMinervaNightMode' => [
-		'default' => [
-			'amc' => true,
-			'base' => true,
-			'loggedin' => true,
-		],
 	],
 
 	// Moderation extension settings
@@ -6620,8 +6552,8 @@ $wgConf->settings += [
 		],
 	],
 	'wgRequestImportXmlCommand' => [
-		'default' => 'screen -d -m bash -c ". /etc/swift-env.sh; swift download miraheze-metawiki-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
-		'metawikibeta' => 'screen -d -m bash -c ". /etc/swift-env.sh; swift download miraheze-metawikibeta-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
+		'default' => 'screen -d -m bash -c "source <(sudo -u www-data cat /etc/swift-env.sh); swift download miraheze-metawiki-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
+		'metawikibeta' => 'screen -d -m bash -c "source <(sudo -u www-data cat /etc/swift-env.sh); swift download miraheze-metawikibeta-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
 	],
 
 	// Restriction types
@@ -7061,9 +6993,6 @@ $wgConf->settings += [
 	// Score
 	'wgScoreImageMagickConvert' => [
 		'ext-Score' => '/usr/bin/convert',
-	],
-	'wgScoreSafeMode' => [
-		'ext-Score' => true,
 	],
 
 	// ScratchBlocks

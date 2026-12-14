@@ -1,8 +1,11 @@
 <?php
 
 use MediaWiki\Auth\LocalPasswordPrimaryAuthenticationProvider;
+use MediaWiki\Extension\Chart\JCChartContent;
 use MediaWiki\Extension\ConfirmEdit\hCaptcha\HCaptcha;
 use MediaWiki\Extension\ConfirmEdit\Store\CaptchaCacheStore;
+use MediaWiki\Extension\JsonConfig\JCMapDataContent;
+use MediaWiki\Extension\JsonConfig\JCTabularContent;
 use MediaWiki\FileRepo\ForeignDBViaLBRepo;
 use MediaWiki\Password\InvalidPassword;
 use MediaWiki\PoolCounter\PoolCounterClient;
@@ -429,24 +432,6 @@ if ( $wi->isAnyOfExtensionsActive( 'WikibaseClient', 'WikibaseRepository' ) ) {
 	require_once '/srv/mediawiki/config/Wikibase.php';
 }
 
-$wgVirtualRestConfig = [
-	'modules' => [
-		'parsoid' => [
-			'url' => 'https://mw-lb.miraheze.org/w/rest.php',
-			'domain' => $wi->server,
-			'prefix' => $wi->dbname,
-			'forwardCookies' => (bool)$cwPrivate,
-			'restbaseCompat' => false,
-		],
-	],
-	'global' => [
-		'domain' => $wgCanonicalServer,
-		'timeout' => 360,
-		'forwardCookies' => false,
-		'HTTPProxy' => null,
-	],
-];
-
 /**
  * Increase the time that entries are kept in the stash when Moderation is enabled
  * so that they are not deleted by cleanupUploadStash.php before they have
@@ -855,23 +840,24 @@ if ( !preg_match( '/(miraheze|mirabeta|nexttide|wikitide)\.org$/', $wi->server )
 
 // JsonConfig
 if ( $wi->isExtensionActive( 'JsonConfig' ) ) {
-	$wgJsonConfigs = [
-		'Map.JsonConfig' => [
-			'namespace' => 486,
-			'nsName' => 'Data',
-			// page name must end in ".map", and contain at least one symbol
-			'pattern' => '/.\.map$/',
-			'license' => 'CC-BY-SA 4.0',
-			'isLocal' => false,
-		],
-		'Tabular.JsonConfig' => [
-			'namespace' => 486,
-			'nsName' => 'Data',
-			// page name must end in ".tab" or ".tabx", and contain at least one symbol
-			'pattern' => '/.\.tab|x$/',
-			'license' => 'CC-BY-SA 4.0',
-			'isLocal' => false,
-		],
+	$wgJsonConfigModels['Map.JsonConfig'] = JCMapDataContent::class;
+	$wgJsonConfigModels['Tabular.JsonConfig'] = JCTabularContent::class;
+
+	$wgJsonConfigs['Map.JsonConfig'] = [
+		'namespace' => 486,
+		'nsName' => 'Data',
+		// page name must end in ".map", and contain at least one symbol
+		'pattern' => '/.\.map$/',
+		'license' => 'CC-BY-SA 4.0',
+		'isLocal' => false,
+	];
+	$wgJsonConfigs['Tabular.JsonConfig'] = [
+		'namespace' => 486,
+		'nsName' => 'Data',
+		// page name must end in ".tab" or ".tabx", and contain at least one symbol
+		'pattern' => '/.\.tabx?$/',
+		'license' => 'CC-BY-SA 4.0',
+		'isLocal' => false,
 	];
 
 	if ( $wgDBname !== 'commonswiki' &&
@@ -888,6 +874,43 @@ if ( $wi->isExtensionActive( 'JsonConfig' ) ) {
 			'url' => 'https://commons.miraheze.org/w/api.php'
 		];
 	}
+}
+
+if ( $wi->isExtensionActive( 'Chart' ) ) {
+	if ( $wi->isBeta() ) {
+		$wgChartServiceUrl = 'http://10.0.15.118:6284/v1/chart/render';
+	} else {
+		$chartHosts = [
+			'http://10.0.15.150:6284',
+			'http://10.0.16.157:6284',
+			'http://10.0.17.144:6284',
+			'http://10.0.18.106:6284',
+		];
+		$wgChartServiceUrl = $chartHosts[array_rand( $chartHosts )] . '/v1/chart/render';
+		unset( $chartHosts );
+	}
+
+	// This differs from the default configuration upstream. Upstream uses .tab
+	// to store chart data and forces this to happen on commons. Wikis likely prefer
+	// charts to be stored locally by default, but we don't want to break the existing
+	// JsonConfig behavior of storing .tab pages on commons, so we create a local .data
+	// suffix for storing chart data.
+	$wgJsonConfigs['ChartData.JsonConfig'] = [
+		'namespace' => 486,
+		'nsName' => 'Data',
+		'pattern' => '/.\.data$/',
+		'license' => 'CC-BY-SA 4.0',
+		'isLocal' => true,
+		'model' => 'Tabular.JsonConfig',
+	];
+	$wgJsonConfigModels['Chart.JsonConfig'] = JCChartContent::class;
+	$wgJsonConfigs['Chart.JsonConfig'] = [
+		'namespace' => 486,
+		'nsName' => 'Data',
+		'pattern' => '/.\.chart$/',
+		'license' => 'CC-BY-SA 4.0',
+		'isLocal' => true,
+	];
 }
 
 if ( $wi->isExtensionActive( 'TimedMediaHandler' ) ) {
@@ -931,13 +954,6 @@ if ( $wi->isExtensionActive( 'TimedMediaHandler' ) ) {
 	// Pad it back out so we don't waste that CPU time with a fail!
 	$wgTranscodeBackgroundTimeLimit *= $wgFFmpegThreads;
 }
-
-// Vector
-$vectorVersion = $wgDefaultSkin === 'vector-2022' ? '2' : '1';
-$wgVectorDefaultSkinVersionForExistingAccounts = $vectorVersion;
-
-// Don't need a global here
-unset( $vectorVersion );
 
 // Licensing variables
 
@@ -1182,20 +1198,6 @@ $wgPoolCountClientConf = [
 	'timeout' => 0.5,
 	'connect_timeout' => 0.01,
 ];
-
-// Mathoid
-$mathoidHosts = [
-	'http://10.0.15.150:10044',
-	'http://10.0.16.157:10044',
-	'http://10.0.17.144:10044',
-	'http://10.0.18.106:10044',
-];
-
-$wgMathMathMLUrl = $wi->isBeta() ?
-	'http://10.0.15.118:10044' :
-	$mathoidHosts[array_rand( $mathoidHosts )];
-$wgMathSvgRenderer = 'mathoid';
-$wgMathUseInternalRestbasePath = false;
 
 // ConfirmEdit (hCaptcha)
 $wgCaptchaClass = HCaptcha::class;
