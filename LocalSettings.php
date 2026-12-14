@@ -79,7 +79,6 @@ $proxyGlobals = [
 	'wgDiscordCurlProxy',
 	'wgCopyUploadProxy',
 	'wgMediaModerationHttpProxy',
-	'wgMathHTTPProxy',
 	'wgRottenLinksHTTPProxy',
 	'wgRSSProxy',
 	'wgTorBlockProxy',
@@ -123,6 +122,12 @@ if ( ( $_SERVER['HTTP_HOST'] ?? '' ) === $wi->getSharedDomain()
 
 	// We use load.php directly from auth for custom domains due to CSP
 	$wgCentralAuthSul3SharedDomainRestrictions['allowedEntryPoints'] = [ 'load' ];
+	if ( $wi->dbname === $wi->getCentralDatabase() ) {
+		$wgCentralAuthSul3SharedDomainRestrictions['allowedSpecialPages'] = [
+			'RequestAccount',
+			'RequestAccountQueue',
+		];
+	}
 }
 
 $wgScript = "$wgScriptPath/index.php";
@@ -1477,9 +1482,6 @@ $wgConf->settings += [
 			'virtual-globalusage' => [
 				'db' => 'commonswiki',
 			],
-			'virtual-importdump' => [
-				'db' => $wi->getCentralDatabase(),
-			],
 			'virtual-incidentreporting' => [
 				'db' => $wi->getIncidentsDatabase(),
 			],
@@ -1504,6 +1506,9 @@ $wgConf->settings += [
 			'virtual-requestcustomdomain' => [
 				'db' => $wi->getCentralDatabase(),
 			],
+			'virtual-requestimport' => [
+				'db' => $wi->getCentralDatabase(),
+			],
 			'virtual-urlshortener' => [
 				'db' => $wi->getCentralDatabase(),
 			],
@@ -1517,6 +1522,16 @@ $wgConf->settings += [
 			],
 			'virtual-oathauth' => [
 				'db' => 'ldapwikiwiki',
+			],
+		],
+		'+metawiki' => [
+			'virtual-mirahezerequests' => [
+				'db' => 'metawiki',
+			],
+		],
+		'+metawikibeta' => [
+			'virtual-mirahezerequests' => [
+				'db' => 'metawikibeta',
 			],
 		],
 		'+beta' => [
@@ -1793,12 +1808,6 @@ $wgConf->settings += [
 	],
 	'wgEchoUseJobQueue' => [
 		'default' => true,
-	],
-	'wgEchoSharedTrackingCluster' => [
-		'1.46' => 'echo',
-	],
-	'wgEchoSharedTrackingDB' => [
-		'1.46' => 'metawiki',
 	],
 	'wgEchoUseCrossWikiBetaFeature' => [
 		'default' => true,
@@ -3346,6 +3355,12 @@ $wgConf->settings += [
 		'default' => false,
 	],
 
+	// Fix Double Redirects
+	'wgFixDoubleRedirects' => [
+		'default' => false,
+		'teflpediawiki' => true,
+	],
+
 	// Gadgets
 	'wgGadgetsRepo' => [
 		'default' => 'definition',
@@ -3408,6 +3423,9 @@ $wgConf->settings += [
 	'wgApplyGlobalBlocks' => [
 		'default' => true,
 		// 'metawiki' => false,
+	],
+	'wgGlobalBlockingExemptGlobalAccountsFromAnonOnlyBlocks' => [
+		'default' => true,
 	],
 
 	// GlobalCssJs
@@ -3737,90 +3755,6 @@ $wgConf->settings += [
 		'ext-InterwikiSorting' => 'code',
 	],
 
-	// ImportDump
-	'wgImportDumpChunkedUploadThreshold' => [
-		// 50 MiB
-		'default' => 50 * 1024 ** 2,
-	],
-	'wgImportDumpEnableAutomatedJob' => [
-		'default' => true,
-	],
-	'wgImportDumpEnableChunkedUploads' => [
-		'default' => true,
-	],
-	'wgImportDumpEnableHistoryDetection' => [
-		'default' => true,
-	],
-	'wgImportDumpExtensionRequirements' => [
-		'default' => [
-			'PortableInfobox' => [
-				'models' => [],
-				'patterns' => [ '/<infobox[\s>\/]/i' ],
-				'settings' => [],
-			],
-			'TemplateStyles' => [
-				'models' => [ 'sanitized-css' ],
-				'patterns' => [ '/<templatestyles[\s>\/]/i' ],
-				'settings' => [],
-			],
-			'WikibaseClient' => [
-				'models' => [],
-				'patterns' => [
-					'/\{\{\s*#(?:property|statements)\s*:/i',
-					'/\bmw\.wikibase\b/',
-				],
-				'settings' => [],
-			],
-			'WikibaseLexeme' => [
-				'models' => [ 'wikibase-lexeme' ],
-				'patterns' => [],
-				'settings' => [ 'allowEntityImport' ],
-			],
-			'WikibaseRepository' => [
-				'models' => [ 'wikibase-item', 'wikibase-property' ],
-				'patterns' => [],
-				'settings' => [ 'allowEntityImport' ],
-			],
-		],
-	],
-	'wgImportDumpFileExpiryDays' => [
-		'default' => [
-			'complete' => 30,
-			'declined' => 14,
-			'failed' => 30,
-		],
-	],
-	'wgImportDumpInterwikiMap' => [
-		'default' => [
-			'fandom.com' => 'wikia',
-			'miraheze.org' => 'mh',
-			// 'wikitide.org' => 'wt',
-		],
-	],
-	'wgImportDumpScriptCommand' => [
-		'default' => 'screen -d -m bash -c ". /etc/swift-env.sh; swift download miraheze-metawiki-local-public {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
-		'metawikibeta' => 'screen -d -m bash -c ". /etc/swift-env.sh; swift download miraheze-metawikibeta-local-public {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
-	],
-	'wgImportDumpStalledImportHours' => [
-		'default' => 6,
-	],
-	'wgImportDumpUsersNotifiedOnAllRequests' => [
-		'default' => [
-			'MacFan4000 (Miraheze)',
-			'Reception123 (Miraheze)',
-			'Universal Omega (Miraheze)',
-			'RhinosF1 (Miraheze)',
-		],
-	],
-	'wgImportDumpUsersNotifiedOnFailedImports' => [
-		'default' => [
-			'MacFan4000 (Miraheze)',
-			'Reception123 (Miraheze)',
-			'Universal Omega (Miraheze)',
-			'RhinosF1 (Miraheze)',
-		],
-	],
-
 	// Imports
 	'wgImportSources' => [
 		'default' => [
@@ -3949,10 +3883,6 @@ $wgConf->settings += [
 		'commonswiki' => 'meta',
 	],
 	'wgJsonConfigModels' => [
-		'default' => [
-			'Map.JsonConfig' => JsonConfig\JCMapDataContent::class,
-			'Tabular.JsonConfig' => JsonConfig\JCTabularContent::class,
-		],
 		'+ftlmultiversewiki' => [
 			'Data.JsonConfig' => null,
 		],
@@ -4394,6 +4324,12 @@ $wgConf->settings += [
 			],
 		],
 		'metawiki' => [
+			'assistant-steward' => [
+				'flood',
+			],
+			'global-admin' => [
+				'flood',
+			],
 			'techteam' => [
 				'techteam',
 			],
@@ -4410,6 +4346,12 @@ $wgConf->settings += [
 			],
 		],
 		'metawiki' => [
+			'assistant-steward' => [
+				'flood',
+			],
+			'global-admin' => [
+				'flood',
+			],
 			'techteam' => [
 				'techteam',
 			],
@@ -4566,6 +4508,9 @@ $wgConf->settings += [
 			],
 		],
 		'+metawiki' => [
+			'*' => [
+				'request-account' => true,
+			],
 			'assistant-steward' => [
 				'abusefilter-modify-global' => true,
 				'centralauth-lock' => true,
@@ -4575,6 +4520,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-extensions' => true,
 				'managewiki-namespaces' => true,
 				'managewiki-permissions' => true,
@@ -4606,6 +4552,7 @@ $wgConf->settings += [
 				'centralauth-lock' => true,
 				'centralauth-rename' => true,
 				'globalblock' => true,
+				'handle-requestaccount' => true,
 			],
 			'proxybot' => [
 				'globalblock' => true,
@@ -4622,6 +4569,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-core' => true,
 				'managewiki-editdefault' => true,
 				'oathauth-verify-user' => true,
@@ -4641,6 +4589,7 @@ $wgConf->settings += [
 				'handle-custom-domain-requests' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-editdefault' => true,
 				'massmessage' => true,
 				'oathauth-verify-user' => true,
@@ -4696,6 +4645,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-extensions' => true,
 				'managewiki-namespaces' => true,
 				'managewiki-permissions' => true,
@@ -4717,6 +4667,7 @@ $wgConf->settings += [
 				'abusefilter-modify-global' => true,
 				'centralauth-lock' => true,
 				'globalblock' => true,
+				'handle-requestaccount' => true,
 			],
 			'proxybot' => [
 				'globalblock' => true,
@@ -4735,6 +4686,7 @@ $wgConf->settings += [
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'managewiki-core' => true,
 				'managewiki-extensions' => true,
 				'managewiki-namespaces' => true,
@@ -4754,6 +4706,7 @@ $wgConf->settings += [
 				'globalgrouppermissions' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
+				'handle-requestaccount' => true,
 				'oathauth-verify-user' => true,
 				'oathauth-disable-for-user' => true,
 				'view-private-import-requests' => true,
@@ -4773,6 +4726,7 @@ $wgConf->settings += [
 				'view-private-import-requests' => true,
 			],
 			'user' => [
+				'request-account' => true,
 				'request-custom-domain' => true,
 				'request-import' => true,
 				'requestwiki' => true,
@@ -4923,6 +4877,7 @@ $wgConf->settings += [
 				'handle-import-request-interwiki',
 				'handle-import-requests',
 				'handle-pii',
+				'handle-requestaccount',
 				'hideuser',
 				'ignore-restricted-groups',
 				'investigate',
@@ -4981,8 +4936,6 @@ $wgConf->settings += [
 				'managewiki-permissions',
 				'managewiki-settings',
 				'globalblock-local-status',
-				// Removed in 1.47
-				'globalblock-whitelist',
 				'ipblock-exempt',
 				'interwiki',
 				'ipinfo',
@@ -5004,8 +4957,6 @@ $wgConf->settings += [
 				'editmyprivateinfo',
 				'editmywatchlist',
 				'globalblock-local-status',
-				// Removed in 1.47
-				'globalblock-whitelist',
 				'interwiki',
 				'ipblock-exempt',
 				'viewmyprivateinfo',
@@ -5037,8 +4988,6 @@ $wgConf->settings += [
 				'editmyprivateinfo',
 				'editmywatchlist',
 				'globalblock-local-status',
-				// Removed in 1.47
-				'globalblock-whitelist',
 				'interwiki',
 				'ipblock-exempt',
 				'viewmyprivateinfo',
@@ -5160,9 +5109,6 @@ $wgConf->settings += [
 	],
 
 	// MinervaNeue
-	'wgMinervaEnableSiteNotice' => [
-		'default' => true,
-	],
 	'wgMinervaApplyKnownTemplateHacks' => [
 		'default' => true,
 		'isvwiki' => false,
@@ -5196,18 +5142,6 @@ $wgConf->settings += [
 		],
 	],
 	'wgMinervaAdvancedMainMenu' => [
-		'default' => [
-			'base' => false,
-			'beta' => false,
-			'amc' => true,
-		],
-		'isvwiki' => [
-			'base' => true,
-			'beta' => true,
-			'amc' => true,
-		],
-	],
-	'wgMinervaPersonalMenu' => [
 		'default' => [
 			'base' => false,
 			'beta' => false,
@@ -5346,6 +5280,13 @@ $wgConf->settings += [
 		],
 	],
 
+	// MirahezeRequests
+	'wgMirahezeRequestsIPVisibilityGroups' => [
+		'default' => [],
+		'metawiki' => [ 'steward', 'techteam', 'trustandsafety' ],
+		'metawikibeta' => [ 'steward', 'techteam', 'trustandsafety' ],
+	],
+
 	// Miscellaneous
 	'wgAllowDisplayTitle' => [
 		'default' => true,
@@ -5442,8 +5383,6 @@ $wgConf->settings += [
 	],
 	'wgRestrictUserPageEditing' => [
 		'default' => false,
-		// Temporary, until we undeploy the extension and enable this on wikis that had it enabled.
-		'ext-UserPageEditProtection' => true,
 	],
 	'wgWhitelistRead' => [
 		'default' => [],
@@ -5461,12 +5400,6 @@ $wgConf->settings += [
 			'zh-my',
 			'zh-sg',
 			'zh-tw',
-		],
-		'zhtardiswiki' => [
-			'zh-hans',
-			'zh-hant',
-			'zh-mo',
-			'zh-my',
 		],
 		'yswikiwiki' => [
 			'zh-mo',
@@ -5521,9 +5454,6 @@ $wgConf->settings += [
 	],
 	'wgMFDisplayWikibaseDescriptions' => [
 		'default' => [
-			'search' => false,
-			'nearby' => false,
-			'watchlist' => false,
 			'tagline' => false,
 		],
 	],
@@ -5535,9 +5465,6 @@ $wgConf->settings += [
 			'beta' => true,
 			'base' => true,
 		],
-	],
-	'wgMFEnableMobilePreferences' => [
-		'default' => false,
 	],
 	'wgMFEnableVEWikitextEditor' => [
 		'default' => false,
@@ -5554,15 +5481,6 @@ $wgConf->settings += [
 	'wgMFFallbackEditor' => [
 		'default' => 'visual',
 	],
-	'wgMFLazyLoadImages' => [
-		'default' => [
-			'beta' => true,
-			'base' => true,
-		]
-	],
-	'wgMFLazyLoadSkipSmallImages' => [
-		'default' => false,
-	],
 	'wgMFLogWrappedInfoboxes' => [
 		'default' => true,
 	],
@@ -5572,14 +5490,6 @@ $wgConf->settings += [
 	'wgMFNoindexPages' => [
 		'ext-MobileFrontend' => false,
 	],
-	'wgMFQueryPropModules' => [
-		'default' => [
-			'pageprops',
-		],
-		'gratisdatawiki' => [
-			'entityterms',
-		],
-	],
 	'wgMFRemovableClasses' => [
 		'default' => [
 			'beta' => [],
@@ -5588,17 +5498,6 @@ $wgConf->settings += [
 				'.vertical-navbox',
 				'.nomobile',
 			],
-		],
-	],
-	'wgMFSearchAPIParams' => [
-		'default' => [
-			'ppprop' => 'displaytitle',
-		],
-		'famedatawiki' => [
-			'wbetterms' => 'label',
-		],
-		'gratisdatawiki' => [
-			'wbetterms' => 'label',
 		],
 	],
 	'wgMFSearchGenerator' => [
@@ -5624,22 +5523,8 @@ $wgConf->settings += [
 	'wgMFShowMobileViewToTablets' => [
 		'default' => true,
 	],
-	'wgMFUseDesktopSpecialEditWatchlistPage' => [
-		'default' => [
-			'base' => false,
-			'beta' => false,
-			'amc' => true,
-		],
-	],
 	'wgMFUseWikibase' => [
 		'default' => false,
-	],
-	'wgMinervaNightMode' => [
-		'default' => [
-			'amc' => true,
-			'base' => true,
-			'loggedin' => true,
-		],
 	],
 
 	// Moderation extension settings
@@ -5720,7 +5605,7 @@ $wgConf->settings += [
 	// Math
 	'wgMathValidModes' => [
 		'default' => [
-			'mathml'
+			'mathjax'
 		],
 	],
 
@@ -6213,7 +6098,7 @@ $wgConf->settings += [
 		'default' => [
 			'editrecovery' => 1,
 			'enotifwatchlistpages' => 0,
-			'math' => 'mathml',
+			'math' => 'mathjax',
 			'usebetatoolbar' => 1,
 			'usebetatoolbar-cgd' => 1,
 		],
@@ -6298,6 +6183,9 @@ $wgConf->settings += [
 		],
 		'+lazerpigeonwiki' => [
 			'vector-theme' => 'os',
+		],
+		'+lobotomycorporationwiki' => [
+			'vector-theme' => 'night',
 		],
 		'+mappingwiki' => [
 			'vector-limited-width' => 0,
@@ -6577,10 +6465,108 @@ $wgConf->settings += [
 	'wgRequestCustomDomainUsersNotifiedOnAllRequests' => [
 		'default' => [
 			'MacFan4000 (Miraheze)',
-			'Original Authority',
-			'Universal Omega',
+			'Original Authority (Miraheze)',
+			'RhinosF1 (Miraheze)',
+			'Universal Omega (Miraheze)',
+		],
+	],
+
+	// RequestImport
+	'wgRequestImportChunkedUploadThreshold' => [
+		// 50 MiB
+		'default' => 50 * 1024 ** 2,
+	],
+	'wgRequestImportEnableAutomatedJob' => [
+		'default' => true,
+	],
+	'wgRequestImportEnableChunkedUploads' => [
+		'default' => true,
+	],
+	'wgRequestImportEnableHistoryDetection' => [
+		'default' => true,
+	],
+	'wgRequestImportEnableImageImports' => [
+		'default' => true,
+	],
+	'wgRequestImportExtensionRequirements' => [
+		'default' => [
+			'PortableInfobox' => [
+				'models' => [],
+				'patterns' => [ '/<infobox[\s>\/]/i' ],
+				'settings' => [],
+			],
+			'TemplateStyles' => [
+				'models' => [ 'sanitized-css' ],
+				'patterns' => [ '/<templatestyles[\s>\/]/i' ],
+				'settings' => [],
+			],
+			'WikibaseClient' => [
+				'models' => [],
+				'patterns' => [
+					'/\{\{\s*#(?:property|statements)\s*:/i',
+					'/\bmw\.wikibase\b/',
+				],
+				'settings' => [],
+			],
+			'WikibaseLexeme' => [
+				'models' => [ 'wikibase-lexeme' ],
+				'patterns' => [],
+				'settings' => [ 'allowEntityImport' ],
+			],
+			'WikibaseRepository' => [
+				'models' => [ 'wikibase-item', 'wikibase-property' ],
+				'patterns' => [],
+				'settings' => [ 'allowEntityImport' ],
+			],
+		],
+	],
+	'wgRequestImportFileBackend' => [
+		'default' => 'miraheze-swift',
+	],
+	'wgRequestImportFileExpiryDays' => [
+		'default' => [
+			'complete' => 30,
+			'declined' => 14,
+			'failed' => 30,
+		],
+	],
+	'wgRequestImportInterwikiMap' => [
+		'default' => [
+			'fandom.com' => 'fandom',
+			'miraheze.org' => 'mh',
+		],
+	],
+	'wgRequestImportStalledImportHours' => [
+		'default' => 6,
+	],
+	'wgRequestImportTempDirectory' => [
+		'default' => '/srv/mediawiki/cache/requestimport',
+	],
+	'wgRequestImportUsersNotifiedOnAllRequests' => [
+		'default' => [
+			'MacFan4000 (Miraheze)',
+			'Reception123 (Miraheze)',
+			'Universal Omega (Miraheze)',
 			'RhinosF1 (Miraheze)',
 		],
+		'beta' => [
+			'Universal Omega',
+		],
+	],
+	'wgRequestImportUsersNotifiedOnFailedImports' => [
+		'default' => [
+			'MacFan4000 (Miraheze)',
+			'Reception123 (Miraheze)',
+			'Universal Omega (Miraheze)',
+			'RhinosF1 (Miraheze)',
+		],
+		'beta' => [
+			'Universal Omega',
+		],
+	],
+	'wgRequestImportXmlCommand' => [
+		'default' => 'screen -d -m bash -c "source <(sudo -u www-data cat /etc/swift-env.sh); swift download miraheze-metawiki-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
+		'metawikibeta' => 'screen -d -m bash -c "source <(sudo -u www-data cat /etc/swift-env.sh); swift download miraheze-metawikibeta-requestimport {file-path} -o /home/$USER/{file-name}; mwscript importDump {wiki} -y --no-updates --username-prefix={username-prefix} /home/$USER/{file-name}; mwscript rebuildall {wiki} -y; mwscript initSiteStats {wiki} --active --update -y; rm /home/$USER/{file-name}"',
 	],
 
 	// Restriction types
@@ -6709,6 +6695,9 @@ $wgConf->settings += [
 		],
 		'+mypediawiki' => [
 			'editextendedconfirmedprotected',
+		],
+		'+nmsgalactichubwiki' => [
+			'editpatrollerprotected',
 		],
 		'+nomifactoryceuwiki' => [
 			'editmostlyprotectedprotected',
@@ -7017,9 +7006,6 @@ $wgConf->settings += [
 	// Score
 	'wgScoreImageMagickConvert' => [
 		'ext-Score' => '/usr/bin/convert',
-	],
-	'wgScoreSafeMode' => [
-		'ext-Score' => true,
 	],
 
 	// ScratchBlocks
@@ -7384,6 +7370,12 @@ $wgConf->settings += [
 		],
 	],
 
+	// TemplateStylesExtender
+	'wgTemplateStylesExtenderAllowExternalResourcesInCustomProperties' => [
+		'default' => false,
+		'yonicversewiki' => true,
+	],
+
 	// Temporary accounts
 	'wmgEnableTemporaryAccounts' => [
 		'default' => false,
@@ -7719,11 +7711,6 @@ $wgConf->settings += [
 		],
 	],
 
-	// UserPageEditProtection
-	'wgOnlyUserEditUserPage' => [
-		'ext-UserPageEditProtection' => true,
-	],
-
 	// UserProfileV2
 	'wgUserProfileV2Color' => [
 		'default' => '#E1E1E1',
@@ -7733,6 +7720,13 @@ $wgConf->settings += [
 	],
 	'wgUserProfileV2UseGlobalAvatars' => [
 		'default' => false,
+	],
+	'wmgUserProfileV2EnabledServices' => [
+		'default' => [
+			'discord',
+			'mastodon',
+			'twitter',
+		],
 	],
 
 	// Varnish
@@ -8671,12 +8665,12 @@ $wi::$disabledExtensions = [
 
 	'lingo' => 'Currently broken',
 
-	'editsimilar' => 'Incompatible with MediaWiki 1.46',
-	'ratepage' => 'Incompatible with MediaWiki 1.46',
-	'video' => 'Incompatible with MediaWiki 1.46',
+	'editsimilar' => 'Incompatible with MediaWiki 1.47',
+	'ratepage' => 'Incompatible with MediaWiki 1.47',
+	'video' => 'Incompatible with MediaWiki 1.47',
 
 	// Are these still incompatible?
-	'snapwikiskin' => 'Incompatible with MediaWiki 1.46',
+	'snapwikiskin' => 'Incompatible with MediaWiki 1.47',
 ];
 
 $globals = MirahezeFunctions::getConfigGlobals();

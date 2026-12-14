@@ -84,6 +84,7 @@ $wgManageWikiExtensions = [
 	'3d' => [
 		'name' => '3D',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:3D',
+		'help' => 'Note: This extension only supports stl files. Consider using [[dev:Template:ModelViewer|Template:ModelViewer]] from the Developers Wiki instead.',
 		'conflicts' => false,
 		'requires' => [],
 		'install' => [
@@ -307,7 +308,7 @@ $wgManageWikiExtensions = [
 	'cargo' => [
 		'name' => 'Cargo',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:Cargo',
-		'help' => '<br/>Consider using [[weirdgloop:Extension:Bucket|Bucket]] instead: it is an unrestricted extension. If you prefer a wikitext interface, you may find the Cargo-like syntax in [[mh:bucket:Module:Bucket|Module:Bucket]] convenient. <br/>Stewards: it is recommended to not enable this extension on wikis with more than <b>50,000</b> pages. This includes all pages, <b>not</b> only content pages. Please use discretion.',
+		'help' => '<br/>Consider using [[weirdgloop:Extension:Bucket|Bucket]] instead: it is an unrestricted extension. If you prefer a wikitext interface, you may find the Cargo-like syntax in [[mh:bucket:Module:Bucket|Module:Bucket]] convenient. <br/>Stewards: it is recommended to not enable this extension unless the wiki is migrating from another host and still depends on Cargo.',
 		'conflicts' => 'semanticmediawiki',
 		'requires' => [
 			'permissions' => [
@@ -1710,7 +1711,7 @@ $wgManageWikiExtensions = [
 	'replacetext' => [
 		'name' => 'Replace Text',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:Replace_Text',
-		'help' => 'Stewards and Wiki Mechanics: This extension should NOT be enabled on wikis created before 12 May 2024 without consulting the [[m:Special:MyLanguage/Tech:Volunteers|Technology Team]] first.',
+		'help' => 'Note: Consider using [[dev:jswikibot|jswikibot]] from the Developers Wiki instead.<br/>Stewards and Wiki Mechanics: This extension should NOT be enabled on wikis created before 12 May 2024 without consulting the [[m:Special:MyLanguage/Tech:Volunteers|Technology Team]] first.',
 		'conflicts' => false,
 		'requires' => [
 			'permissions' => [
@@ -2093,7 +2094,7 @@ $wgManageWikiExtensions = [
 		'name' => 'BlogPage',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:BlogPage',
 		'conflicts' => 'simpleblogpage',
-		'help' => 'Note: this extension has compatibility issues with MediaWiki 1.46 and is minimally maintained.',
+		'help' => 'Note: this extension has compatibility issues with MediaWiki 1.47 and is minimally maintained.',
 		'requires' => [
 			'extensions' => [
 				'comments',
@@ -2168,6 +2169,18 @@ $wgManageWikiExtensions = [
 		'requires' => [],
 		'install' => [],
 		'section' => 'other',
+	],
+	'chart' => [
+		'name' => 'Chart',
+		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:Chart',
+		'conflicts' => false,
+		'requires' => [
+			'extensions' => [
+				'jsonconfig',
+			],
+		],
+		'section' => 'other',
+		'help' => 'This extension works differently compared with the documentation on mediawiki.org. Instead of creating chart data pages with suffix .tab, use the .data suffix instead. See [[m:Help:Chart|Help:Chart]] for details.<br/><span class="ext-managewiki-save-warning">WARNING: The Chart extension will not work if your wiki already has a custom namespace on ManageWiki named "Data".</span>',
 	],
 	'cirrussearch' => [
 		'name' => 'CirrusSearch',
@@ -3378,22 +3391,6 @@ $wgManageWikiExtensions = [
 		'requires' => [],
 		'section' => 'other',
 	],
-	'userpageeditprotection' => [
-		'name' => 'UserPageEditProtection',
-		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:UserPageEditProtection',
-		'conflicts' => false,
-		'requires' => [],
-		'install' => [
-			'permissions' => [
-				'sysop' => [
-					'permissions' => [
-						'editalluserpages',
-					],
-				],
-			],
-		],
-		'section' => 'other',
-	],
 	'userprofilev2' => [
 		'name' => 'UserProfileV2',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:UserProfileV2',
@@ -3873,11 +3870,3 @@ $wgManageWikiExtensions = [
 		'section' => 'skins',
 	],
 ];
-
-if ( $wi->version > 1.46 ) {
-	$wgManageWikiExtensions['userpageeditprotection']['requires'] = [
-		'permissions' => [ 'managewiki-restricted' ],
-	];
-
-	$wgManageWikiExtensions['userpageeditprotection']['help'] = 'Merged into core in MediaWiki 1.47; enable $wgRestrictUserPageEditing in ManageWikiSettings instead.';
-}

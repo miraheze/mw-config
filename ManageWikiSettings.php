@@ -1079,29 +1079,6 @@ $wgManageWikiSettings = [
 		'help' => 'Enables WikiEditor\'s Realtime Preview mode which shows you a realtime preview of your edits in a side pane.',
 		'requires' => [],
 	],
-	'wgMFUseDesktopSpecialEditWatchlistPage' => [
-		'name' => 'MobileFrontend Use Desktop Special Edit Watchlist Page',
-		'from' => 'mobilefrontend',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'amc',
-			'beta',
-			'base',
-		],
-		'options' => [
-			'AMC' => 'amc',
-			'Beta feature' => 'beta',
-			'Default' => 'base',
-		],
-		'overridedefault' => [
-			'amc' => true,
-			'beta' => false,
-			'base' => false,
-		],
-		'section' => 'editing',
-		'help' => 'Enables the desktop version of the Special:EditWatchlist page, can be overriden by user preferences.',
-		'requires' => [],
-	],
 	'wgVisualEditorEnableWikitext' => [
 		'name' => 'Enable VisualEditor Wikitext mode',
 		'from' => 'visualeditor',
@@ -1203,15 +1180,6 @@ $wgManageWikiSettings = [
 		'overridedefault' => true,
 		'section' => 'editing',
 		'help' => 'Set this to use it when editing Module pages.',
-		'requires' => [],
-	],
-	'wgScribuntoUseGeSHi' => [
-		'name' => 'Scribunto Use GeSHi (SyntaxHighlight)',
-		'from' => 'syntaxhighlight_geshi',
-		'type' => 'check',
-		'overridedefault' => true,
-		'section' => 'editing',
-		'help' => 'Use SyntaxHighlight_GeSHi extension to highlight syntax.',
 		'requires' => [],
 	],
 	'wmgScribuntoShareInvocationEnv' => [
@@ -1989,15 +1957,6 @@ $wgManageWikiSettings = [
 		'help' => 'This option allows you to use the Wikimedia Commons file database on your wiki. This is a performance optimised version of the core <code>$wgUseInstantCommons</code>.',
 		'requires' => [],
 	],
-	'wgMFLazyLoadSkipSmallImages' => [
-		'name' => 'MobileFrontend Lazy Load Skip Small Images',
-		'from' => 'mobilefrontend',
-		'type' => 'check',
-		'overridedefault' => false,
-		'section' => 'media',
-		'help' => 'Skip lazy-loading transforms on small-dimensions images.',
-		'requires' => [],
-	],
 	'wgMirahezeCommons' => [
 		'name' => 'Enable Miraheze Commons (linking to commons.miraheze.org)',
 		'from' => 'mediawiki',
@@ -2068,10 +2027,15 @@ $wgManageWikiSettings = [
 	'wgEmbedVideoRequireConsent' => [
 		'name' => 'EmbedVideo Require Consent',
 		'from' => 'embedvideo',
-		'type' => 'check',
+		'type' => 'list',
+		'options' => [
+			'Require consent each time' => true,
+			'Remember consent per service' => 'remember',
+			'Skip consent, load immediately' => false,
+		],
 		'overridedefault' => true,
 		'section' => 'media',
-		'help' => 'Only load the iframe if the user clicks it?',
+		'help' => 'Only load the video after the user chooses to continue?',
 		'requires' => [],
 	],
 	'wgRPUseMMVModule' => [
@@ -2531,15 +2495,6 @@ $wgManageWikiSettings = [
 		'help' => 'Opts your wiki out of global Miraheze notices, only showing important notices.',
 		'requires' => [],
 	],
-	'wgMinervaEnableSiteNotice' => [
-		'name' => 'Minerva Sitenotice',
-		'from' => 'minervaneue',
-		'type' => 'check',
-		'overridedefault' => true,
-		'section' => 'notifications',
-		'help' => 'Display the Sitenotice on the Minerva skin.',
-		'requires' => [],
-	],
 	'wgDismissableSiteNoticeForAnons' => [
 		'name' => 'Dismissable Site Notice For Anons',
 		'from' => 'dismissablesitenotice',
@@ -2783,15 +2738,6 @@ $wgManageWikiSettings = [
 		'overridedefault' => [],
 		'section' => 'preferences',
 		'help' => 'An array of preferences to hide from Special:Preferences.',
-		'requires' => [],
-	],
-	'wgMFEnableMobilePreferences' => [
-		'name' => 'MobileFrontend Mobile Preferences',
-		'from' => 'mobilefrontend',
-		'type' => 'check',
-		'overridedefault' => false,
-		'section' => 'preferences',
-		'help' => 'Enable mobile preferences in Special:Preferences (currently only accessible via desktop). Currently this allows users to disable many of mobile\'s special page optimisations.',
 		'requires' => [],
 	],
 	'wgSkipSkins' => [
@@ -3611,6 +3557,57 @@ $wgManageWikiSettings = [
 		'help' => 'Enables default stuff to display on social profile pages by default',
 		'requires' => [],
 	],
+	'wmgUserProfileV2EnabledServices' => [
+		'name' => 'UserProfileV2 Profile Fields',
+		'from' => 'userprofilev2',
+		'type' => 'list-multi',
+		'options' => [
+			'Archive of Our Own' => 'ao3',
+			'Bilibili' => 'bilibili',
+			'Bluesky' => 'bluesky',
+			'DeviantArt' => 'deviantart',
+			'Discord' => 'discord',
+			'Douyin' => 'douyin',
+			'Facebook' => 'facebook',
+			'GitHub' => 'github',
+			'Instagram' => 'instagram',
+			'KakaoTalk' => 'kakaotalk',
+			'LINE' => 'line',
+			'LinkedIn' => 'linkedin',
+			'Linktree' => 'linktree',
+			'Mastodon' => 'mastodon',
+			'Niconico' => 'niconico',
+			'Pinterest' => 'pinterest',
+			'Pixiv' => 'pixiv',
+			'QQ' => 'qq',
+			'Qzone' => 'qzone',
+			'Reddit' => 'reddit',
+			'Roblox' => 'roblox',
+			'Steam' => 'steam',
+			'Telegram' => 'telegram',
+			'Threads' => 'threads',
+			'TikTok' => 'tiktok',
+			'Tumblr' => 'tumblr',
+			'Twitch' => 'twitch',
+			'VKontakte' => 'vkontakte',
+			'WeChat' => 'wechat',
+			'Weibo' => 'weibo',
+			'WhatsApp' => 'whatsapp',
+			'Wikimedia Meta-Wiki' => 'wikimedia',
+			'X (Twitter)' => 'twitter',
+			'Xiaohongshu' => 'xiaohongshu',
+			'YouTube' => 'youtube',
+			'Zhihu' => 'zhihu',
+		],
+		'overridedefault' => [
+			'discord',
+			'mastodon',
+			'twitter',
+		],
+		'section' => 'socialtools',
+		'help' => 'The social media services to display on user profiles.',
+		'requires' => [],
+	],
 	'wgContribScoreIgnoreBots' => [
 		'name' => 'Contrib Score Ignore Bots',
 		'from' => 'contributionscores',
@@ -3811,26 +3808,6 @@ $wgManageWikiSettings = [
 		'help' => 'Enable the font-size options for mobile users.',
 		'requires' => [],
 	],
-	'wgMFLazyLoadImages' => [
-		'name' => 'MobileFrontend Lazy Load Images',
-		'from' => 'mobilefrontend',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'beta',
-			'base',
-		],
-		'options' => [
-			'Beta feature' => 'beta',
-			'Default' => 'base',
-		],
-		'overridedefault' => [
-			'beta' => true,
-			'base' => true,
-		],
-		'section' => 'media',
-		'help' => 'Loads images lazily when they come close to the viewport, this setting does not respect $wgNativeImageLazyLoading, so you will need to set this one separetly.',
-		'requires' => [],
-	],
 	'wgMFShowMobileViewToTablets' => [
 		'name' => 'MobileFrontend Show Mobile View To Tablets',
 		'from' => 'mobilefrontend',
@@ -3844,29 +3821,6 @@ $wgManageWikiSettings = [
 				'value' => true,
 			]
 		],
-	],
-	'wgMinervaNightMode' => [
-		'name' => 'Minerva Enable Dark Mode',
-		'from' => 'minervaneue',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'amc',
-			'base',
-			'loggedin',
-		],
-		'options' => [
-			'AMC' => 'amc',
-			'Default' => 'base',
-			'Logged in' => 'loggedin',
-		],
-		'overridedefault' => [
-			'amc' => true,
-			'base' => true,
-			'loggedin' => true,
-		],
-		'section' => 'styling',
-		'help' => 'Enable Minerva\'s dark mode for users with these features enabled.',
-		'requires' => [],
 	],
 	'wgWordmark' => [
 		'name' => 'Wordmark',
@@ -4911,18 +4865,12 @@ $wgManageWikiSettings = [
 		'from' => 'mobilefrontend',
 		'type' => 'list-multi-bool',
 		'allopts' => [
-			'search',
-			'watchlist',
 			'tagline',
 		],
 		'options' => [
-			'Search' => 'search',
-			'Watchlist' => 'watchlist',
 			'Tagline' => 'tagline',
 		],
 		'overridedefault' => [
-			'search' => false,
-			'watchlist' => false,
 			'tagline' => false,
 		],
 		'section' => 'wikibase',
@@ -5805,11 +5753,4 @@ if ( $wi->isAllOfExtensionsActive( 'Gamepress', 'Theme' ) ) {
 	$wgManageWikiSettings['wgDefaultTheme']['options']['Blue (Gamepress only)'] = 'blue';
 	$wgManageWikiSettings['wgDefaultTheme']['options']['Green (Gamepress only)'] = 'green';
 	$wgManageWikiSettings['wgDefaultTheme']['options']['Orange (Gamepress only)'] = 'orange';
-}
-
-if ( $wi->version < 1.47 ) {
-	unset( $wgManageWikiSettings['wgRestrictUserPageEditing'] );
-} else {
-	// Temporary, until we undeploy the extension and enable this on wikis that had it enabled.
-	$wgManageWikiSettings['wgRestrictUserPageEditing']['overridedefault'] = $wi->isExtensionActive( 'UserPageEditProtection' );
 }
