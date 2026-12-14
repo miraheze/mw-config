@@ -1357,36 +1357,52 @@ switch ( $wi->dbname ) {
 					$html
 				);
 				$extract = '';
-				// Bound the scan so large pages never blow PCRE limits:
-				// examine at most M paragraphs on the already byte-bounded HTML.
-				$htmlSource = $html ?? '';
-				$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
-				$offset = 0;
-				$paragraphsChecked = 0;
-				while ( $paragraphsChecked < 10 &&
-					preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset )
+				// use a manual WikiSEO description unless it only contains a full stop.
+				$metadata = $output->getMetadata();
+				$seoDesc = $metadata->getPageProperty( 'description' );
+				$seoDesc = trim( preg_replace(
+					'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
+					' ',
+					$seoDesc ?? ''
+				) ?? '' );
+				if (
+					$metadata->getPageProperty( 'manualDescription' ) !== null &&
+					$seoDesc !== '' &&
+					$seoDesc !== '.'
 				) {
-					$paragraphsChecked++;
-					$match = $paragraphs[0][0];
-					$matchOffset = $paragraphs[0][1];
-					$paragraph = preg_replace( '/<br\b[^>]*>/i', ' ', $paragraphs[1][0] ) ?? $paragraphs[1][0];
-					$offset = $matchOffset + strlen( $match );
+					$extract = $seoDesc;
+				} else {
+					// Bound the scan so large pages never blow PCRE limits:
+					// examine at most M paragraphs on the already byte-bounded HTML.
+					$htmlSource = $html ?? '';
+					$paragraphPattern = '/<p\b[^>]*>(.*?)<\/p>/is';
+					$offset = 0;
+					$paragraphsChecked = 0;
+					while ( $paragraphsChecked < 10 &&
+						preg_match( $paragraphPattern, $htmlSource, $paragraphs, PREG_OFFSET_CAPTURE, $offset )
+					) {
+						$paragraphsChecked++;
+						$match = $paragraphs[0][0];
+						$matchOffset = $paragraphs[0][1];
+						$paragraph = preg_replace( '/<br\b[^>]*>/i', ' ', $paragraphs[1][0] ) ?? $paragraphs[1][0];
+						$offset = $matchOffset + strlen( $match );
 
-					$extract = trim( preg_replace(
-						'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
-						' ',
-						html_entity_decode(
-							strip_tags( $paragraph ),
-							ENT_QUOTES | ENT_HTML5,
-							'UTF-8'
-						)
-					) ?? '' );
-					if ( $extract !== '' ) {
-						break;
+						$extract = trim( preg_replace(
+							'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
+							' ',
+							html_entity_decode(
+								strip_tags( $paragraph ),
+								ENT_QUOTES | ENT_HTML5,
+								'UTF-8'
+							)
+						) ?? '' );
+						if ( $extract !== '' ) {
+							break;
+						}
 					}
 				}
 				if ( $extract === '' ) {
-					$extract = $title->getPrefixedText();
+					$extract = $title->getPrefixedText() . ' has no description available.';
 				}
 
 				// Discord renders Text Display content as Markdown; escape it so wiki text appears literally
@@ -1408,9 +1424,12 @@ switch ( $wi->dbname ) {
 					$content .= '...';
 				}
 
-				$metadata = $output->getMetadata();
 				$imageFile = $metadata->getPageProperty( 'page_image_free' ) ??
 					$metadata->getPageProperty( 'page_image' );
+				$buttonLabel = $title->getText();
+				if ( mb_strlen( $buttonLabel ) > 80 ) {
+					$buttonLabel = mb_substr( $buttonLabel, 0, 77 ) . '...';
+				}
 				// Discord caps the whole serialized component embed at 3,000 bytes.
 				// Shorten the excerpt until it fits; if it still cannot fit,
 				// fall back to the standard preview below.
@@ -1451,7 +1470,7 @@ switch ( $wi->dbname ) {
 										[
 											'type' => 2,
 											'style' => 5,
-											'label' => 'Page here',
+											'label' => $buttonLabel,
 											'url' => $title->getCanonicalURL(),
 										],
 									],
