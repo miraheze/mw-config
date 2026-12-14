@@ -1358,7 +1358,7 @@ switch ( $wi->dbname ) {
 				);
 				$extract = '';
 				$isDescriptionFallback = false;
-				// use the WikiSEO description unless it only contains a full stop.
+				// use a manual WikiSEO description unless it only contains a full stop.
 				$metadata = $output->getMetadata();
 				$seoDesc = $metadata->getPageProperty( 'description' );
 				$seoDesc = trim( preg_replace(
@@ -1366,7 +1366,11 @@ switch ( $wi->dbname ) {
 					' ',
 					$seoDesc ?? ''
 					) ?? '' );
-				if ( $seoDesc !== '' && $seoDesc !== '.' ) {
+				if (
+					$metadata->getPageProperty( 'manualDescription' ) !== null &&
+					$seoDesc !== '' &&
+					$seoDesc !== '.'
+				) {
 					$extract = $seoDesc;
 				} else {
 					// Bound the scan so large pages never blow PCRE limits:
