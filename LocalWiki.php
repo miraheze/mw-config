@@ -1402,8 +1402,7 @@ switch ( $wi->dbname ) {
 					}
 				}
 				if ( $extract === '' ) {
-					$extract = '-# No description available';
-					$isDescriptionFallback = true;
+					$extract = $title->getPrefixedText() . ' has no description available.';
 				}
 
 				// Discord renders Text Display content as Markdown; escape it so wiki text appears literally
