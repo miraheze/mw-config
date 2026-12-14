@@ -1364,7 +1364,7 @@ switch ( $wi->dbname ) {
 					'/[\p{White_Space}\x{200B}\x{FEFF}]+/u',
 					' ',
 					$seoDesc ?? ''
-					) ?? '' );
+				) ?? '' );
 				if (
 					$metadata->getPageProperty( 'manualDescription' ) !== null &&
 					$seoDesc !== '' &&
@@ -1407,10 +1407,10 @@ switch ( $wi->dbname ) {
 
 				// Discord renders Text Display content as Markdown; escape it so wiki text appears literally
 				$content = preg_replace_callback(
-						'/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/',
-						static fn ( array $m ): string => '\\' . $m[0],
-						$extract
-					) ?? $extract;
+					'/[\x21-\x2F\x3A-\x40\x5B-\x60\x7B-\x7E]/',
+					static fn ( array $m ): string => '\\' . $m[0],
+					$extract
+				) ?? $extract;
 				if ( mb_strlen( $content ) > 1500 ) {
 					$content = mb_substr( $content, 0, 1497 );
 					// Don't leave a dangling backslash escape before the ellipsis
