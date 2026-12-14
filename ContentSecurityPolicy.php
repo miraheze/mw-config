@@ -99,6 +99,15 @@ $wgMirahezeMagicCSPServices = [
 			],
 		],
 	],
+	'apple-music' => [
+		'label' => 'Apple Music',
+		'sources' => [
+			'frame-src' => [
+				'music.apple.com',
+				'embed.music.apple.com',
+			],
+		],
+	],
 	'bandcamp' => [
 		'label' => 'Bandcamp',
 		'sources' => [
@@ -277,6 +286,7 @@ $wgMirahezeMagicCSPServices = [
 			'connect-src' => [
 				'storage.googleapis.com',
 				'translate.googleapis.com',
+				'maps.googleapis.com',
 			],
 		],
 	],
@@ -407,6 +417,19 @@ $wgMirahezeMagicCSPServices = [
 			],
 		],
 	],
+	'mozilla' => [
+		'label' => 'Mozilla',
+		'sources' => [
+			'img-src' => [
+				'mozilla.org',
+				'*.mozilla.org',
+			],
+			'font-src' => [
+				'mozilla.org',
+				'*.mozilla.org',
+			],
+		],
+	],
 	'newspapers-com' => [
 		'label' => 'newspapers.com',
 		'sources' => [
@@ -530,6 +553,12 @@ $wgMirahezeMagicCSPServices = [
 			'frame-src' => [
 				'open.spotify.com',
 			],
+			'img-src' => [
+				'*.spotifycdn.com',
+			],
+			'connect-src' => [
+				'open.spotify.com',
+			],
 		],
 	],
 	'steam' => [
@@ -617,12 +646,14 @@ $wgMirahezeMagicCSPServices = [
 				'*.wikipedia.org',
 				'mediawiki.org',
 				'*.mediawiki.org',
+				'tools-static.wmflabs.org',
 			],
 			'style-src' => [
 				'*.wikimedia.org',
 				'*.wikipedia.org',
 				'mediawiki.org',
 				'*.mediawiki.org',
+				'tools-static.wmflabs.org',
 			],
 			'img-src' => [
 				'wikimedia.org',
@@ -658,6 +689,7 @@ $wgMirahezeMagicCSPServices = [
 				'mediawiki.org',
 				'*.mediawiki.org',
 				'wikidata.org',
+				'tools-static.wmflabs.org',
 			],
 			'style-src' => [
 				'*.wikimedia.org',
@@ -672,6 +704,7 @@ $wgMirahezeMagicCSPServices = [
 				'mediawiki.org',
 				'*.mediawiki.org',
 				'wikidata.org',
+				'tools-static.wmflabs.org',
 			],
 			'img-src' => [
 				'wikimedia.org',
@@ -705,6 +738,7 @@ $wgMirahezeMagicCSPServices = [
 			],
 			'img-src' => [
 				'i.ytimg.com',
+				'img.youtube.com',
 			],
 			'media-src' => [
 				'*.youtube.com',
@@ -852,9 +886,11 @@ switch ( $wgDBname ) {
 		$wgMirahezeMagicCSPHeaderOverrides = [
 			'script-src' => [
 				'www.wowhead.com',
+				'wow.zamimg.com',
 			],
 			'connect-src' => [
 				'www.wowhead.com',
+				'wow.zamimg.com',
 			],
 		];
 		break;
@@ -880,19 +916,24 @@ switch ( $wgDBname ) {
 			],
 		];
 		break;
+	case 'adofaiwiki':
 	case 'assassinscreedwiki':
 	case 'bluearchivezhwiki':
 	case 'bolanqiuwiki':
 	case 'dlfmwiki':
 	case 'ff14rpwiki':
 	case 'fukafanswiki':
+	case 'kardswiki':
 	case 'memepediawiki':
 	case 'mlpfanworkscnwiki':
+	case 'newthreekingdomswiki':
 	case 'redstonewiki':
 	case 'takagi3wiki':
+	case 'tigerzhangwiki':
 	case 'utaitewiki':
 	case 'vocaloidlyricswiki':
 	case 'wixosswiki':
+	case 'zhdoorswiki':
 		$wgMirahezeMagicCSPHeaderOverrides = [
 			'frame-src' => [
 				'player.bilibili.com',
@@ -925,6 +966,61 @@ switch ( $wgDBname ) {
 			],
 			'img-src' => [
 				'cdn.rocopedia.org',
+			],
+		];
+		break;
+	case 'gotwiki':
+		$wgMirahezeMagicCSPHeaderOverrides = [
+			'frame-src' => [
+				'taborian.com',
+			],
+		];
+		break;
+	case 'befaestningdkwiki':
+		$wgMirahezeMagicCSPHeaderOverrides = [
+			'img-src' => [
+				'kortdata.xn--befstning-i3a.dk',
+			],
+		];
+		break;
+	case 'blokotowiki':
+		$wgMirahezeMagicCSPHeaderOverrides = [
+			'img-src' => [
+				'api.blokoto.wiki',
+			],
+		];
+		break;
+	case 'soulframeruwiki':
+		$wgMirahezeMagicCSPHeaderOverrides = [
+			'frame-src' => [
+				'https://3d.alca.gg',
+			],
+		];
+		break;
+	case 'upgxwiki':
+		$wgMirahezeMagicCSPHeaderOverrides = [
+			'connect-src' => [
+				'api.upgxwiki.com',
+			],
+		];
+		break;
+	case 'musipediasudoestewiki':
+		$wgMirahezeMagicCSPHeaderOverrides = [
+			'script-src' => [
+				'vlibras.gov.br',
+				'*.vlibras.gov.br',
+			],
+			'img-src' => [
+				'vlibras.gov.br',
+				'*.vlibras.gov.br',
+			],
+			'frame-src' => [
+				'vlibras.gov.br',
+				'*.vlibras.gov.br',
+			],
+			'connect-src' => [
+				'vlibras.gov.br',
+				'*.vlibras.gov.br',
 			],
 		];
 		break;
