@@ -11,6 +11,7 @@
  * overridedefault: a string/array override default when no existing value exist.
  * help: string providing help information for the setting.
  * section: string name of groupings for settings.
+ * dropdown: list-multi only; set to false to show the options as a list of checkboxes instead of a dropdown.
  * requires: an array, string, or integer. See below for available types that can be used here.
  *
  * 'type' can be one of:
@@ -56,6 +57,9 @@
  * permissions: an array. Set to an array of permissions required for the setting to be visible.
  * state: a string. Can be either 'private' or 'public'. If set to 'private' this setting will only be visible on private wikis. If set to 'public' it will only be visible on public wikis.
  */
+
+// Defines variables needed in settings
+require_once __DIR__ . '/ContentSecurityPolicy.php';
 
 $wgManageWikiSettings = [
 	// Anti-Spam
@@ -612,6 +616,18 @@ $wgManageWikiSettings = [
 		'help' => 'Element with these CSS classes will be removed on mobile view pages. The <code>.hidden</code> and <code>.mobile-hidden</code> classes are used on FANDOM, and may be enabled for compatibility with FANDOM imports.',
 		'requires' => [],
 	],
+	'wgMirahezeMagicCSPEnabledServices' => [
+		'name' => 'Content Security Policy services',
+		'from' => 'mediawiki',
+		'global' => true,
+		'type' => 'list-multi',
+		'overridedefault' => $wgMirahezeMagicCSPEnabledServicesDefault,
+		'section' => 'csp',
+		'dropdown' => false,
+		'options' => $wgMirahezeMagicCSPServiceOptions,
+		'help' => 'Third party services that pages on this wiki are allowed to load content from. Sites selected here will be added to the CSP. See [[m:Help:Content_Security_Policy|Help:Content Security Policy]] for details.',
+		'requires' => [],
+	],
 
 	// Beta Feature related stuff
 	'wgEchoUseCrossWikiBetaFeature' => [
@@ -1063,29 +1079,6 @@ $wgManageWikiSettings = [
 		'help' => 'Enables WikiEditor\'s Realtime Preview mode which shows you a realtime preview of your edits in a side pane.',
 		'requires' => [],
 	],
-	'wgMFUseDesktopSpecialEditWatchlistPage' => [
-		'name' => 'MobileFrontend Use Desktop Special Edit Watchlist Page',
-		'from' => 'mobilefrontend',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'amc',
-			'beta',
-			'base',
-		],
-		'options' => [
-			'AMC' => 'amc',
-			'Beta feature' => 'beta',
-			'Default' => 'base',
-		],
-		'overridedefault' => [
-			'amc' => true,
-			'beta' => false,
-			'base' => false,
-		],
-		'section' => 'editing',
-		'help' => 'Enables the desktop version of the Special:EditWatchlist page, can be overriden by user preferences.',
-		'requires' => [],
-	],
 	'wgVisualEditorEnableWikitext' => [
 		'name' => 'Enable VisualEditor Wikitext mode',
 		'from' => 'visualeditor',
@@ -1189,13 +1182,14 @@ $wgManageWikiSettings = [
 		'help' => 'Set this to use it when editing Module pages.',
 		'requires' => [],
 	],
-	'wgScribuntoUseGeSHi' => [
-		'name' => 'Scribunto Use GeSHi (SyntaxHighlight)',
-		'from' => 'syntaxhighlight_geshi',
+	'wmgScribuntoShareInvocationEnv' => [
+		'name' => 'Scribunto Share Invocation Environment',
+		'from' => 'scribunto',
+		'global' => true,
 		'type' => 'check',
-		'overridedefault' => true,
+		'overridedefault' => false,
+		'help' => 'Reuse Lua environments between <code>#invoke</code> calls instead of creating a new one for each invocation. Significantly speeds up pages with a lot of <code>#invoke</code> calls, but modifications to global variables and built-in libraries in one call may still be present in another call on the same page. This may cause weird bugs on modules that declare or modify global variables.',
 		'section' => 'editing',
-		'help' => 'Use SyntaxHighlight_GeSHi extension to highlight syntax.',
 		'requires' => [],
 	],
 	'wgPageCreationLog' => [
@@ -1447,6 +1441,15 @@ $wgManageWikiSettings = [
 		'overridedefault' => false,
 		'section' => 'editing',
 		'help' => 'This replaces the default CodeEditor with CodeMirror for all users.',
+		'requires' => [],
+	],
+	'wgCiteSubReferencing' => [
+		'name' => 'Cite Enable Sub-referencing',
+		'from' => 'cite',
+		'type' => 'check',
+		'overridedefault' => false,
+		'section' => 'editing',
+		'help' => 'Allows multiple references to different parts of the same source without repeating the full reference.',
 		'requires' => [],
 	],
 
@@ -1954,15 +1957,6 @@ $wgManageWikiSettings = [
 		'help' => 'This option allows you to use the Wikimedia Commons file database on your wiki. This is a performance optimised version of the core <code>$wgUseInstantCommons</code>.',
 		'requires' => [],
 	],
-	'wgMFLazyLoadSkipSmallImages' => [
-		'name' => 'MobileFrontend Lazy Load Skip Small Images',
-		'from' => 'mobilefrontend',
-		'type' => 'check',
-		'overridedefault' => false,
-		'section' => 'media',
-		'help' => 'Skip lazy-loading transforms on small-dimensions images.',
-		'requires' => [],
-	],
 	'wgMirahezeCommons' => [
 		'name' => 'Enable Miraheze Commons (linking to commons.miraheze.org)',
 		'from' => 'mediawiki',
@@ -2033,10 +2027,15 @@ $wgManageWikiSettings = [
 	'wgEmbedVideoRequireConsent' => [
 		'name' => 'EmbedVideo Require Consent',
 		'from' => 'embedvideo',
-		'type' => 'check',
+		'type' => 'list',
+		'options' => [
+			'Require consent each time' => true,
+			'Remember consent per service' => 'remember',
+			'Skip consent, load immediately' => false,
+		],
 		'overridedefault' => true,
 		'section' => 'media',
-		'help' => 'Only load the iframe if the user clicks it?',
+		'help' => 'Only load the video after the user chooses to continue?',
 		'requires' => [],
 	],
 	'wgRPUseMMVModule' => [
@@ -2496,15 +2495,6 @@ $wgManageWikiSettings = [
 		'help' => 'Opts your wiki out of global Miraheze notices, only showing important notices.',
 		'requires' => [],
 	],
-	'wgMinervaEnableSiteNotice' => [
-		'name' => 'Minerva Sitenotice',
-		'from' => 'minervaneue',
-		'type' => 'check',
-		'overridedefault' => true,
-		'section' => 'notifications',
-		'help' => 'Display the Sitenotice on the Minerva skin.',
-		'requires' => [],
-	],
 	'wgDismissableSiteNoticeForAnons' => [
 		'name' => 'Dismissable Site Notice For Anons',
 		'from' => 'dismissablesitenotice',
@@ -2699,6 +2689,16 @@ $wgManageWikiSettings = [
 	],
 
 	// Permissions
+	'wgRestrictUserPageEditing' => [
+		'name' => 'Restrict User Page Editing',
+		'from' => 'mediawiki',
+		'global' => true,
+		'type' => 'check',
+		'overridedefault' => false,
+		'section' => 'permissions',
+		'help' => 'Whether to restrict editing user pages to the page owner and users with the \'editalluserpages\' right.',
+		'requires' => [],
+	],
 	'wgWhitelistRead' => [
 		'name' => 'Whitelist Read',
 		'from' => 'mediawiki',
@@ -2738,15 +2738,6 @@ $wgManageWikiSettings = [
 		'overridedefault' => [],
 		'section' => 'preferences',
 		'help' => 'An array of preferences to hide from Special:Preferences.',
-		'requires' => [],
-	],
-	'wgMFEnableMobilePreferences' => [
-		'name' => 'MobileFrontend Mobile Preferences',
-		'from' => 'mobilefrontend',
-		'type' => 'check',
-		'overridedefault' => false,
-		'section' => 'preferences',
-		'help' => 'Enable mobile preferences in Special:Preferences (currently only accessible via desktop). Currently this allows users to disable many of mobile\'s special page optimisations.',
 		'requires' => [],
 	],
 	'wgSkipSkins' => [
@@ -2982,7 +2973,8 @@ $wgManageWikiSettings = [
 		'overridedefault' => [
 			'*',
 			'user',
-			'autoconfirmed'
+			'autoconfirmed',
+			'temp',
 		],
 		'section' => 'permissions',
 		'help' => 'Groups that aren\'t shown on [[Special:ListUsers]] or somewhere else. Restricted as when misconfigured it can cause issues with assigning permissions.',
@@ -3051,6 +3043,38 @@ $wgManageWikiSettings = [
 		'requires' => [
 			'permissions' => [
 				'managewiki-restricted',
+			],
+		],
+	],
+	'wmgTemporaryAccountsKnown' => [
+		'name' => 'Temporary Accounts Are Known',
+		'from' => 'mediawiki',
+		'global' => true,
+		'type' => 'check',
+		'overridedefault' => false,
+		'section' => 'restricted',
+		'help' => 'Temporary accounts are recognized on this wiki. Must remain enabled for wikis that opt out of temporary accounts after enabling it. See [[m:Tech:Temporary accounts|Tech:Temporary accounts]] for details.',
+		'requires' => [
+			'permissions' => [
+				'managewiki-restricted',
+			],
+		],
+	],
+	'wmgEnableTemporaryAccounts' => [
+		'name' => 'Enable Temporary Accounts',
+		'from' => 'mediawiki',
+		'global' => true,
+		'type' => 'check',
+		'overridedefault' => false,
+		'section' => 'restricted',
+		'help' => 'Automatically create a temporary account for logged-out users when they edit, as opposed to recording their IP address as the author. This is experimental as not every extension and skin is compatible, which may cause degraded user experience. See [[m:Tech:Temporary accounts|Tech:Temporary accounts]] for details.',
+		'requires' => [
+			'permissions' => [
+				'managewiki-restricted',
+			],
+			'settings' => [
+				'setting' => 'wmgTemporaryAccountsKnown',
+				'value' => true,
 			],
 		],
 	],
@@ -3533,6 +3557,57 @@ $wgManageWikiSettings = [
 		'help' => 'Enables default stuff to display on social profile pages by default',
 		'requires' => [],
 	],
+	'wmgUserProfileV2EnabledServices' => [
+		'name' => 'UserProfileV2 Profile Fields',
+		'from' => 'userprofilev2',
+		'type' => 'list-multi',
+		'options' => [
+			'Archive of Our Own' => 'ao3',
+			'Bilibili' => 'bilibili',
+			'Bluesky' => 'bluesky',
+			'DeviantArt' => 'deviantart',
+			'Discord' => 'discord',
+			'Douyin' => 'douyin',
+			'Facebook' => 'facebook',
+			'GitHub' => 'github',
+			'Instagram' => 'instagram',
+			'KakaoTalk' => 'kakaotalk',
+			'LINE' => 'line',
+			'LinkedIn' => 'linkedin',
+			'Linktree' => 'linktree',
+			'Mastodon' => 'mastodon',
+			'Niconico' => 'niconico',
+			'Pinterest' => 'pinterest',
+			'Pixiv' => 'pixiv',
+			'QQ' => 'qq',
+			'Qzone' => 'qzone',
+			'Reddit' => 'reddit',
+			'Roblox' => 'roblox',
+			'Steam' => 'steam',
+			'Telegram' => 'telegram',
+			'Threads' => 'threads',
+			'TikTok' => 'tiktok',
+			'Tumblr' => 'tumblr',
+			'Twitch' => 'twitch',
+			'VKontakte' => 'vkontakte',
+			'WeChat' => 'wechat',
+			'Weibo' => 'weibo',
+			'WhatsApp' => 'whatsapp',
+			'Wikimedia Meta-Wiki' => 'wikimedia',
+			'X (Twitter)' => 'twitter',
+			'Xiaohongshu' => 'xiaohongshu',
+			'YouTube' => 'youtube',
+			'Zhihu' => 'zhihu',
+		],
+		'overridedefault' => [
+			'discord',
+			'mastodon',
+			'twitter',
+		],
+		'section' => 'socialtools',
+		'help' => 'The social media services to display on user profiles.',
+		'requires' => [],
+	],
 	'wgContribScoreIgnoreBots' => [
 		'name' => 'Contrib Score Ignore Bots',
 		'from' => 'contributionscores',
@@ -3561,7 +3636,7 @@ $wgManageWikiSettings = [
 		'type' => 'skin',
 		'overridedefault' => 'vector-2022',
 		'section' => 'styling',
-		'help' => 'Changes the visual interface to the selected skin for all users, however it can be changed through user\'s preferences, unless the skin is added to <code>$wgSkipSkins</code> in the Preferences tab.',
+		'help' => 'Changes the visual interface to the selected skin for all users, however it can be changed through user\'s preferences, unless the skin is added to <code>$wgSkipSkins</code> in the Preferences tab. If the selected skin is not responsive (such as Vector legacy), consider enabling the MobileFrontend extension and the MinervaNeue skin to improve the mobile experience.',
 		'requires' => [],
 	],
 	'wgDefaultMobileSkin' => [
@@ -3713,26 +3788,6 @@ $wgManageWikiSettings = [
 		],
 		'section' => 'styling',
 		'help' => 'Enable the font-size options for mobile users.',
-		'requires' => [],
-	],
-	'wgMFLazyLoadImages' => [
-		'name' => 'MobileFrontend Lazy Load Images',
-		'from' => 'mobilefrontend',
-		'type' => 'list-multi-bool',
-		'allopts' => [
-			'beta',
-			'base',
-		],
-		'options' => [
-			'Beta feature' => 'beta',
-			'Default' => 'base',
-		],
-		'overridedefault' => [
-			'beta' => true,
-			'base' => true,
-		],
-		'section' => 'media',
-		'help' => 'Loads images lazily when they come close to the viewport, this setting does not respect $wgNativeImageLazyLoading, so you will need to set this one separetly.',
 		'requires' => [],
 	],
 	'wgMFShowMobileViewToTablets' => [
@@ -4910,18 +4965,12 @@ $wgManageWikiSettings = [
 		'from' => 'mobilefrontend',
 		'type' => 'list-multi-bool',
 		'allopts' => [
-			'search',
-			'watchlist',
 			'tagline',
 		],
 		'options' => [
-			'Search' => 'search',
-			'Watchlist' => 'watchlist',
 			'Tagline' => 'tagline',
 		],
 		'overridedefault' => [
-			'search' => false,
-			'watchlist' => false,
 			'tagline' => false,
 		],
 		'section' => 'wikibase',
@@ -5082,13 +5131,13 @@ $wgManageWikiSettings = [
 		'help' => 'The query service Sparql endpoint',
 		'requires' => [],
 	],
-	'wgUnlinkedWikibaseStatementsParserFunc' => [
-		'name' => 'Enable Statements parser function for UnlinkedWikibase',
+	'wgUnlinkedWikibaseImitationMode' => [
+		'name' => 'Enable Wikibase imitation mode for UnlinkedWikibase',
 		'from' => 'unlinkedwikibase',
 		'type' => 'check',
 		'overridedefault' => false,
 		'section' => 'wikibase',
-		'help' => 'Allow the use of <code><nowiki>{{#statements:}}</nowiki></code> parser functions with UnlinkedWikibase.',
+		'help' => 'Enable Wikibase-compatible parser functions (<code><nowiki>{{#statements:}}</nowiki></code> and <code><nowiki>{{#property:}}</nowiki></code>) and Lua methods under the <code>mw.wikibase</code> namespace.',
 		'requires' => [],
 	],
 	'wgWBQualityConstraintsInstanceOfId' => [
