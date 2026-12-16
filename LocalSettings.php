@@ -3327,7 +3327,7 @@ $wgConf->settings += [
 		'default' => 5242880,
 	],
 	'wgSVGConverter' => [
-		'default' => 'rsvg',
+		'default' => 'rsvg-secure',
 	],
 	'wgSVGConverterPath' => [
 		'default' => '/usr/local/bin',
