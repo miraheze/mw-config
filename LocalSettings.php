@@ -4293,6 +4293,7 @@ $wgConf->settings += [
 		'+mansuswiki' => [
 			'Config.CommonStyle',
 			'HtmlMustache',
+			'增强表格',
 		],
 	],
 	'wgManageWikiHelpUrl' => [
