@@ -4393,6 +4393,7 @@ $wgConf->settings += [
 				'mwoauthmanagemygrants' => true,
 				'sendemail' => false,
 				'user' => true,
+				'userrights-limited' => true,
 			],
 		],
 		'+autocountwiki' => [
