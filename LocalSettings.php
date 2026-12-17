@@ -4290,6 +4290,9 @@ $wgConf->settings += [
 			// mode in DataMaps does not work.
 			'interactivemap',
 		],
+		'+mansuswiki' => [
+			'Config.CommonStyle',
+		],
 	],
 	'wgManageWikiHelpUrl' => [
 		'default' => '//meta.miraheze.org/wiki/Special:MyLanguage/ManageWiki',
