@@ -358,9 +358,6 @@ $wgConf->settings += [
 	'wgArticleCreationLandingPage' => [
 		'default' => 'Project:Article wizard',
 	],
-	'wgUseCustomLandingPageStyles' => [
-		'default' => true,
-	],
 
 	// ArticlePlaceholder
 	'wgArticlePlaceholderImageProperty' => [
@@ -396,17 +393,8 @@ $wgConf->settings += [
 	'wgMediaViewerIsInBeta' => [
 		'default' => false,
 	],
-	'wgVisualEditorEnableWikitextBetaFeature' => [
-		'default' => false,
-	],
-	'wgVisualEditorEnableDiffPageBetaFeature' => [
-		'default' => false,
-	],
 	'wgVisualEditorTabPosition' => [
 		'default' => 'before',
-	],
-	'wgPopupsReferencePreviewsBetaFeature' => [
-		'default' => true,
 	],
 
 	// Block
@@ -419,9 +407,6 @@ $wgConf->settings += [
 	],
 	'wgEnableBlockNoticeStats' => [
 		'default' => false,
-	],
-	'wgEnablePartialActionBlocks' => [
-		'default' => true,
 	],
 
 	// BreadCrumbs2
@@ -567,9 +552,6 @@ $wgConf->settings += [
 		'default' => 'metawiki',
 		'beta' => 'metawikibeta',
 	],
-	'wgCentralAuthPreventUnattached' => [
-		'default' => true,
-	],
 	'wgCentralAuthRestrictSharedDomain' => [
 		'default' => true,
 	],
@@ -584,9 +566,6 @@ $wgConf->settings += [
 	'wgGlobalRenameDenylist' => [
 		'default' => 'https://meta.miraheze.org/wiki/MediaWiki:Global_rename_blacklist?action=raw',
 		'beta' => 'https://meta.mirabeta.org/wiki/MediaWiki:Global_rename_blacklist?action=raw',
-	],
-	'wgGlobalRenameDenylistRegex' => [
-		'default' => true,
 	],
 
 	// CentralNotice
@@ -603,10 +582,6 @@ $wgConf->settings += [
 		'default' => 'https://meta.miraheze.org/wiki/Special:RecordImpression',
 		'beta' => 'https://meta.mirabeta.org/wiki/Special:RecordImpression',
 	],
-	'wgCentralHost' => [
-		'default' => 'https://meta.miraheze.org',
-		'beta' => 'https://meta.mirabeta.org',
-	],
 	'wgNoticeProjects' => [
 		'default' => [
 			'all',
@@ -619,9 +594,6 @@ $wgConf->settings += [
 
 	// CheckUser
 	'wgCheckUserForceSummary' => [
-		'default' => true,
-	],
-	'wgCheckUserEnableSpecialInvestigate' => [
 		'default' => true,
 	],
 	'wgCheckUserLogLogins' => [
@@ -762,9 +734,6 @@ $wgConf->settings += [
 	],
 
 	// CodeMirror
-	'wgCodeMirrorV6' => [
-		'default' => false,
-	],
 	'wmgCodeMirrorReplaceCodeEditor' => [
 		'default' => false,
 	],
@@ -3521,12 +3490,6 @@ $wgConf->settings += [
 	'wgHeaderTabsRenderSingleTab' => [
 		'default' => false,
 	],
-	'wgHeaderTabsDisableDefaultToc' => [
-		'default' => true,
-	],
-	'wgHeaderTabsGenerateTabTocs' => [
-		'default' => false,
-	],
 	'wgHeaderTabsEditTabLink' => [
 		'default' => true,
 	],
@@ -3865,10 +3828,6 @@ $wgConf->settings += [
 	'wgJsonConfigEnableLuaSupport' => [
 		'default' => true,
 	],
-	'wgJsonConfigInterwikiPrefix' => [
-		'default' => 'commons',
-		'commonswiki' => 'meta',
-	],
 	'wgJsonConfigModels' => [
 		'+ftlmultiversewiki' => [
 			'Data.JsonConfig' => null,
@@ -3881,9 +3840,6 @@ $wgConf->settings += [
 	// Kartographer
 	'wgKartographerDfltStyle' => [
 		'default' => '.',
-	],
-	'wgKartographerEnableMapFrame' => [
-		'default' => true,
 	],
 	'wgKartographerMapServer' => [
 		'default' => 'https://tile.openstreetmap.org',
@@ -4146,14 +4102,6 @@ $wgConf->settings += [
 		'default' => true,
 	],
 
-	// Linter
-	'wgLinterWriteNamespaceColumnStage' => [
-		'default' => true,
-	],
-	'wgLinterWriteTagAndTemplateColumnsStage' => [
-		'default' => true,
-	],
-
 	// LoginNotify
 	'wgLoginNotifyAttemptsNewIP' => [
 		'default' => 3,
@@ -4163,9 +4111,6 @@ $wgConf->settings += [
 	],
 	'wgLoginNotifySeenExpiry' => [
 		'default' => 80 * 86400,
-	],
-	'wgLoginNotifyUseSeenTable' => [
-		'default' => true,
 	],
 
 	// Loops
@@ -5102,11 +5047,6 @@ $wgConf->settings += [
 	],
 
 	// MinervaNeue
-	'wgMinervaApplyKnownTemplateHacks' => [
-		'default' => true,
-		'isvwiki' => false,
-		'mcspringfieldserverwiki' => false,
-	],
 	'wgMinervaAlwaysShowLanguageButton' => [
 		'default' => true,
 	],
@@ -5433,12 +5373,6 @@ $wgConf->settings += [
 	'wgMFAdvancedMobileContributions' => [
 		'default' => true,
 	],
-	'wgMFAmcOutreach' => [
-		'default' => false,
-	],
-	'wgMFAmcOutreachMinEditCount' => [
-		'default' => 100,
-	],
 	'wgMFAutodetectMobileView' => [
 		'default' => true,
 	],
@@ -5449,9 +5383,6 @@ $wgConf->settings += [
 		'default' => [
 			'tagline' => false,
 		],
-	],
-	'wgMFEnableBeta' => [
-		'default' => true,
 	],
 	'wgMFEnableFontChanger' => [
 		'default' => [
@@ -5491,20 +5422,6 @@ $wgConf->settings += [
 				'.vertical-navbox',
 				'.nomobile',
 			],
-		],
-	],
-	'wgMFSearchGenerator' => [
-		'default' => [
-			'name' => 'prefixsearch',
-			'prefix' => 'ps',
-		],
-		'famedatawiki' => [
-			'name' => 'wbsearch',
-			'prefix' => 'wbs',
-		],
-		'gratisdatawiki' => [
-			'name' => 'wbsearch',
-			'prefix' => 'wbs',
 		],
 	],
 	'wgMFShowFirstParagraphBeforeInfobox' => [
@@ -5670,29 +5587,6 @@ $wgConf->settings += [
 	],
 
 	// OATHAuth
-	'wgOATHExclusiveRights' => [
-		'default' => [
-			'abusefilter-privatedetails',
-			'abusefilter-privatedetails-log',
-			'centralauth-lock',
-			'centralauth-rename',
-			'centralauth-suppress',
-			'checkuser',
-			'checkuser-log',
-			'globalblock',
-			'globalgrouppermissions',
-			'globalgroupmembership',
-			'securepoll-view-voter-pii',
-			'suppressionlog',
-			'suppressrevision',
-			'userrights',
-			'userrights-interwiki',
-		],
-		'+metawiki' => [
-			'edituserjs',
-			'editsitejs',
-		],
-	],
 	'wgOATHAuthEnforce2FAForAll' => [
 		'default' => false,
 	],
@@ -6064,9 +5958,6 @@ $wgConf->settings += [
 	],
 	'wgPopupsTextExtractsIntroOnly' => [
 		'default' => true,
-	],
-	'wgPopupsOptInDefaultState' => [
-		'default' => 0,
 	],
 
 	// PortableInfobox
@@ -7045,9 +6936,6 @@ $wgConf->settings += [
 	'wgSecurePollUseLogging' => [
 		'default' => true,
 	],
-	'wgSecurePollSingleTransferableVoteEnabled' => [
-		'default' => true,
-	],
 	'wgSecurePollUseNamespace' => [
 		'default' => true,
 	],
@@ -7405,9 +7293,6 @@ $wgConf->settings += [
 	'wgEnableTranscode' => [
 		'default' => true,
 	],
-	'wgOggThumbLocation' => [
-		'default' => false,
-	],
 	'wgTmhEnableMp4Uploads' => [
 		'default' => false,
 	],
@@ -7764,19 +7649,6 @@ $wgConf->settings += [
 	'wgVectorResponsive' => [
 		'default' => true,
 	],
-	'wgVectorDefaultSidebarVisibleForAnonymousUser' => [
-		'default' => true,
-	],
-	'wgVectorWvuiSearchOptions' => [
-		'default' => [
-			'showThumbnail' => true,
-			'showDescription' => true,
-		],
-		'snapwikiwiki' => [
-			'showThumbnail' => true,
-			'showDescription' => false,
-		],
-	],
 	'wgVectorMaxWidthOptions' => [
 		'default' => [
 			'exclude' => [
@@ -7832,20 +7704,6 @@ $wgConf->settings += [
 			'include' => [],
 		],
 	],
-	'wgVectorStickyHeader' => [
-		'default' => [
-			'logged_in' => true,
-			'logged_out' => false,
-		],
-		'gpcommonswiki' => [
-			'logged_in' => false,
-			'logged_out' => false,
-		],
-		'gratisdatawiki' => [
-			'logged_in' => false,
-			'logged_out' => false,
-		],
-	],
 	'wgVectorLanguageInHeader' => [
 		'default' => [
 			'logged_in' => true,
@@ -7885,26 +7743,8 @@ $wgConf->settings += [
 	'wgVisualEditorUseSingleEditTab' => [
 		'default' => false,
 	],
-	'wgVisualEditorEnableDiffPage' => [
-		'default' => false,
-	],
 	'wgVisualEditorEnableVisualSectionEditing' => [
 		'default' => 'mobile',
-	],
-	'wgVisualEditorTransclusionDialogSuggestedValues' => [
-		'default' => false,
-	],
-	'wgVisualEditorTransclusionDialogInlineDescriptions' => [
-		'default' => false,
-	],
-	'wgVisualEditorTransclusionDialogBackButton' => [
-		'default' => false,
-	],
-	'wgVisualEditorTransclusionDialogNewSidebar' => [
-		'default' => false,
-	],
-	'wgVisualEditorTemplateSearchImprovements' => [
-		'default' => false,
 	],
 
 	// ProtectSite

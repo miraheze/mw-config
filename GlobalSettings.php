@@ -169,9 +169,6 @@ if ( $wi->isExtensionActive( 'Phonos' ) ) {
 if ( $wi->isExtensionActive( 'Popups' ) ) {
 	if ( $wmgShowPopupsByDefault ) {
 		$wgPopupsHideOptInOnPreferencesPage = true;
-		$wgPopupsOptInDefaultState = '1';
-		$wgPopupsOptInStateForNewAccounts = '1';
-		$wgPopupsReferencePreviewsBetaFeature = false;
 	}
 }
 
@@ -378,7 +375,6 @@ if ( $wi->isExtensionActive( 'UserProfileV2' ) ) {
 
 if ( $wi->isExtensionActive( 'VisualEditor' ) ) {
 	$wgUseRestbaseVRS = false;
-	$wgVisualEditorDefaultParsoidClient = 'direct';
 	if ( $wmgVisualEditorEnableDefault ) {
 		$wgDefaultUserOptions['visualeditor-enable'] = 1;
 		$wgDefaultUserOptions['visualeditor-editor'] = 'visualeditor';
