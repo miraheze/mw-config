@@ -4914,6 +4914,7 @@ $wgConf->settings += [
 				'updatepoints',
 				'userrights',
 				'userrights-interwiki',
+				'userrights-limited',
 				'view-private-import-requests',
 				'viewglobalprivatefiles',
 				'viewpmlog',
