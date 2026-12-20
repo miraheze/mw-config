@@ -3493,6 +3493,15 @@ $wgConf->settings += [
 				'edittrusteduserprotected' => true
 			]
 		],
+		'+xyywiki' => [
+			'editprotected' => [
+				'editautopatrolprotected' => true,
+				'edittechprotected' => true,
+			],
+			'patrol' => [
+				'change-rating' => true
+			]
+		],
 	],
 	'+wgGrantPermissionGroups' => [
 		'default' => [],
