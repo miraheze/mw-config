@@ -894,8 +894,28 @@ switch ( $wgDBname ) {
 			],
 		];
 		break;
-	case 'cpopwiki':
 	case 'xyywiki':
+		$wgMirahezeMagicCSPHeaderOverrides = [
+			'frame-src' => [
+				'player.bilibili.com',
+				'www.bilibili.com/blackboard/webplayer/',
+				'player.youku.com',
+				'v.qq.com',
+			],
+			'img-src' => [
+				'*.hdslb.com',
+			],
+			'connect-src' => [
+				'api.bilibili.com',
+				'data.bilibili.com',
+				'broadcast.chat.bilibili.com',
+			],
+			'media-src' => [
+				'upos-hz-mirrorakam.akamaized.net',
+			],
+		];
+		break;
+	case 'cpopwiki':
 	case 'zhninjagowiki':
 		$wgMirahezeMagicCSPHeaderOverrides = [
 			'frame-src' => [
