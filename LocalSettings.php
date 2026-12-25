@@ -4931,6 +4931,9 @@ $wgConf->settings += [
 			],
 			'user' => [
 				'autoconfirmed',
+				'editsitecss',
+				'editsitejson',
+				'editsitejs',
 				'noratelimit',
 				'skipcaptcha',
 				'managewiki-core',
