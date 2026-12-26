@@ -6536,6 +6536,9 @@ $wgConf->settings += [
 			'failed' => 30,
 		],
 	],
+	'wgRequestImportImagesChunkSize' => [
+		'default' => 5000,
+	],
 	'wgRequestImportInterwikiMap' => [
 		'default' => [
 			'fandom.com' => 'fandom',
