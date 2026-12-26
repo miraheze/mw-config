@@ -180,8 +180,6 @@ $wgMessageCacheType = 'mcrouter';
 
 $wgParserCacheType = 'mysql-multiwrite';
 
-$wgChronologyProtectorStash = 'mcrouter';
-
 $wgParsoidCacheConfig = [
 	// Defaults to using MainStash
 	'StashType' => null,
