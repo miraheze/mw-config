@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -53,6 +54,12 @@ define( 'MW_DB', $event['database'] );
 require_once __DIR__ . '/../initialise/MirahezeFunctions.php';
 require MirahezeFunctions::getMediaWiki( 'includes/WebStart.php' );
 ProfilingContext::singleton()->init( 'miraheze', MW_ENTRY_POINT );
+
+// Large XML dumps outgrow the mwtask default.
+if ( ( $event['type'] ?? '' ) === 'ImportXmlJob' ) {
+	// 10240MiB
+	ini_set( 'memory_limit', 10240 * 1024 * 1024 );
+}
 
 // fatals but not random I/O warnings
 error_reporting( E_ERROR );
