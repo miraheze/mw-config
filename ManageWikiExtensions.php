@@ -129,6 +129,13 @@ $wgManageWikiExtensions = [
 		'requires' => [],
 		'section' => 'mediahandlers',
 	],
+	'thumbro' => [
+		'name' => 'Thumbro',
+		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:Thumbro',
+		'conflicts' => false,
+		'requires' => [],
+		'section' => 'mediahandlers',
+	],
 	'timedmediahandler' => [
 		'name' => 'TimedMediaHandler',
 		'linkPage' => 'https://www.mediawiki.org/wiki/Special:MyLanguage/Extension:TimedMediaHandler',

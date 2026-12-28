@@ -7417,6 +7417,12 @@ $wgConf->settings += [
 		],
 	],
 
+	// Thumbro
+	'wgThumbroExposeTestPage' => [
+		// T14050: per Redmin Special:ThumbroTest must stay disabled for security reasons
+		'default' => false,
+	],
+
 	// TimedMediaHandler
 	'wgEnableTranscode' => [
 		'default' => true,
