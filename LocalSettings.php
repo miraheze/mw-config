@@ -3712,8 +3712,8 @@ $wgConf->settings += [
 			'miraheze' => [
 				/** Miraheze */
 				'interwiki' => 'mh',
-				'url' => 'https://$2.miraheze.org/wiki/$1',
-				'dbname' => '$2wiki',
+				'url' => 'https://$2.' . ( $wi->isBeta() ? 'mirabeta' : 'miraheze' ) . '.org/wiki/$1',
+				'dbname' => '$2wiki' . ( $wi->isBeta() ? 'beta' : '' ),
 				'wikiExistsCallback' => [ MirahezeFunctions::class, 'doesInterwikiWikiExist' ],
 				'baseTransOnly' => true,
 			],
@@ -3737,12 +3737,6 @@ $wgConf->settings += [
 				'interwiki' => 'woasis',
 				'url' => 'https://$2.wikioasis.org/wiki/$1',
 				'baseTransOnly' => true,
-			],
-		],
-		'+beta' => [
-			'miraheze' => [
-				'url' => 'https://$2.mirabeta.org/wiki/$1',
-				'dbname' => '$2wikibeta',
 			],
 		],
 		'+utgwiki' => [
