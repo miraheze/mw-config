@@ -1118,6 +1118,7 @@ $wgConf->settings += [
 			'opensearch(\d+)?',
 			'mywiki',
 			'phorge(\d+)?',
+			'issue-?tracker',
 		],
 	],
 	'wgCreateWikiCannedResponses' => [
