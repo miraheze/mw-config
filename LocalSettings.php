@@ -3739,6 +3739,12 @@ $wgConf->settings += [
 				'baseTransOnly' => true,
 			],
 		],
+		'+beta' => [
+			'miraheze' => [
+				'url' => 'https://$2.mirabeta.org/wiki/$1',
+				'dbname' => '$2wikibeta',
+			],
+		],
 		'+utgwiki' => [
 			'translate' => [
 				'interwiki' => 'transl',
