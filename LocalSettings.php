@@ -3712,8 +3712,9 @@ $wgConf->settings += [
 			'miraheze' => [
 				/** Miraheze */
 				'interwiki' => 'mh',
-				'url' => 'https://$2.miraheze.org/wiki/$1',
-				'dbname' => '$2wiki',
+				'url' => 'https://$2.' . MirahezeFunctions::getDefaultServer() . '/wiki/$1',
+				'dbname' => '$2' . MirahezeFunctions::getCurrentSuffix(),
+				'wikiExistsCallback' => [ MirahezeFunctions::class, 'doesInterwikiWikiExist' ],
 				'baseTransOnly' => true,
 			],
 			'wikitide' => [
@@ -3721,6 +3722,7 @@ $wgConf->settings += [
 				'interwiki' => 'wt',
 				'url' => 'https://$2.wikitide.org/wiki/$1',
 				'dbname' => '$2wiki',
+				'wikiExistsCallback' => [ MirahezeFunctions::class, 'doesInterwikiWikiExist' ],
 				'baseTransOnly' => true,
 			],
 			'wiki_gg' => [
