@@ -888,8 +888,15 @@ switch ( $wgDBname ) {
 				'www.wowhead.com',
 				'wow.zamimg.com',
 			],
+			'style-src' => [
+				'wow.zamimg.com',
+			],
+			'img-src' => [
+				'wow.zamimg.com',
+			],
 			'connect-src' => [
 				'www.wowhead.com',
+				'nether.wowhead.com',
 				'wow.zamimg.com',
 			],
 		];
