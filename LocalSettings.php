@@ -3712,8 +3712,8 @@ $wgConf->settings += [
 			'miraheze' => [
 				/** Miraheze */
 				'interwiki' => 'mh',
-				'url' => 'https://$2.' . ( $wi->isBeta() ? 'mirabeta' : 'miraheze' ) . '.org/wiki/$1',
-				'dbname' => '$2wiki' . ( $wi->isBeta() ? 'beta' : '' ),
+				'url' => 'https://$2.' . MirahezeFunctions::getDefaultServer() . '/wiki/$1',
+				'dbname' => '$2' . MirahezeFunctions::getCurrentSuffix(),
 				'wikiExistsCallback' => [ MirahezeFunctions::class, 'doesInterwikiWikiExist' ],
 				'baseTransOnly' => true,
 			],
