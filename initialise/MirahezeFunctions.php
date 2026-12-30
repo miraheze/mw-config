@@ -310,7 +310,7 @@ class MirahezeFunctions {
 			return true;
 		}
 
-		$dbname = str_replace( '$2', str_replace( '-', '_', $wiki ), $dbname );
+		$dbname = str_replace( '$2', self::getDatabaseName( $wiki, '' ), $dbname );
 		$dbname = str_replace( '$3', $language, $dbname );
 
 		return in_array( $dbname, $wgLocalDatabases, true );
