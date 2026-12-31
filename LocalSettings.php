@@ -2926,7 +2926,7 @@ $wgConf->settings += [
 				'copyright' => [
 					'src' => 'https://static.wikitide.net/scrapbooksagawiki/e/ec/Wiki_footer-CC_BY-NC-SA.svg',
 					'url' => 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
-					'alt' => 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
+					'alt' => 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
 				],
 			],
 		],
