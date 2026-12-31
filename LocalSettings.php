@@ -8537,6 +8537,7 @@ $wgConf->settings += [
 			'fatal' => 'debug',
 			'FileImporter' => false,
 			'FileOperation' => false,
+			'ForeignAPIRepo' => 'warning',
 			'formatnum' => false,
 			'FSFileBackend' => false,
 			'gitinfo' => false,
