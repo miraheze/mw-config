@@ -2880,7 +2880,7 @@ $wgConf->settings += [
 				'copyright' => [
 					'src' => 'https://static.wikitide.net/refinerycaves2wiki/f/ff/CC-BY-SA.svg',
 					'url' => 'https://creativecommons.org/licenses/by-sa/4.0/',
-					'alt' => 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)',
+					'alt' => 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
 				],
 			],
 		],
@@ -2892,18 +2892,18 @@ $wgConf->settings += [
 					'alt' => 'Hosted by Miraheze',
 				],
 			],
-			'copyright' => [
-				'copyright' => [
-					'src' => 'https://static.wikitide.net/renpowiki/c/ce/Wiki_footer-cc-by-nc-sa.svg',
-					'url' => 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
-					'alt' => 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
-				],
-			],
 			'poweredby' => [
 				'mediawiki' => [
 					'src' => 'https://static.wikitide.net/renpowiki/f/fb/Wiki_footer-mediawiki.svg',
 					'url' => 'https://www.mediawiki.org',
 					'alt' => 'Powered by MediaWiki',
+				],
+			],
+			'copyright' => [
+				'copyright' => [
+					'src' => 'https://static.wikitide.net/renpowiki/c/ce/Wiki_footer-cc-by-nc-sa.svg',
+					'url' => 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+					'alt' => 'Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
 				],
 			],
 		],
