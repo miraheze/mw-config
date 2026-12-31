@@ -56,6 +56,12 @@ class MirahezeFunctions {
 		'beta' => 'auth.mirabeta.org',
 	];
 
+	/** How long a permanent wiki redirect is cached by browsers, in seconds. */
+	private const int REDIRECT_BROWSER_MAX_AGE = 2592000;
+
+	/** The most a temporary wiki redirect, or any redirect in Varnish, is cached for. */
+	private const int REDIRECT_MAX_AGE = 86400;
+
 	private const array GLOBAL_DATABASE = [
 		'default' => 'mhglobal',
 		'beta' => 'testglobal',
@@ -81,6 +87,7 @@ class MirahezeFunctions {
 
 	public function __construct() {
 		self::setupSiteConfiguration();
+		self::handleWikiRedirect();
 		$this->dbname = self::getCurrentDatabase();
 
 		$expectedSuffix = php_uname( 'n' ) === self::BETA_HOSTNAME ? 'wikibeta' : 'wiki';
@@ -106,6 +113,105 @@ class MirahezeFunctions {
 		$this->setDatabase();
 		$this->setServers();
 		$this->setSiteNames( $sitenames );
+	}
+
+	/**
+	 * Sends requests for the old name of a wiki to the wiki it redirects to.
+	 * The redirects are managed by CreateWiki.
+	 */
+	private static function handleWikiRedirect(): void {
+		if ( PHP_SAPI === 'cli' || defined( 'MW_DB' ) ) {
+			return;
+		}
+
+		$redirect = self::getWikiRedirect( strtolower( $_SERVER['HTTP_HOST'] ?? '' ) );
+		if ( $redirect === null ) {
+			return;
+		}
+
+		$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+		if ( !str_starts_with( $requestUri, '/' ) ) {
+			$requestUri = '/';
+		}
+
+		// Varnish uses this to leave our cache times alone.
+		header( 'X-Wiki-Redirect: 1' );
+
+		if ( !in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', [ 'GET', 'HEAD' ], true ) ) {
+			// A 301 would turn the request into a GET and lose the body.
+			header( 'Cache-Control: no-store' );
+			header( 'Location: ' . $redirect['url'] . $requestUri, true, 308 );
+			exit();
+		}
+
+		$sharedMaxAge = self::REDIRECT_MAX_AGE;
+		$maxAge = self::REDIRECT_BROWSER_MAX_AGE;
+		if ( $redirect['expiry'] !== null ) {
+			// Never cache it for longer than it exists or the name can not be reused cleanly.
+			$sharedMaxAge = $maxAge = min( $redirect['expiry'] - time(), self::REDIRECT_MAX_AGE );
+		}
+
+		header( "Cache-Control: public, s-maxage=$sharedMaxAge, max-age=$maxAge" );
+		header( 'Location: ' . $redirect['url'] . $requestUri, true, 301 );
+		exit();
+	}
+
+	/**
+	 * @return ?array{url: string, expiry: ?int}
+	 */
+	public static function getWikiRedirect( string $hostname ): ?array {
+		$parts = explode( '.', $hostname, 2 );
+		if ( $parts[0] === 'www' ) {
+			$parts = explode( '.', $parts[1] ?? '', 2 );
+		}
+
+		[ $subdomain, $domain ] = $parts + [ '', '' ];
+
+		$suffix = array_find_key(
+			self::SUFFIXES,
+			static fn ( array $domains ): bool => in_array( $domain, $domains, true )
+		);
+
+		if ( $suffix === null ) {
+			return null;
+		}
+
+		$database = self::getDatabaseName( $subdomain, $suffix );
+		$redirects = @include self::CACHE_DIRECTORY . '/redirects.php';
+		$redirect = $redirects['redirects'][$database] ?? null;
+		if ( $redirect === null ) {
+			return null;
+		}
+
+		$expiry = $redirect['e'] ?? null;
+		if ( $expiry !== null && $expiry <= time() ) {
+			return null;
+		}
+
+		// An existing wiki always wins, including one that uses this as its custom domain.
+		$databases = self::getLocalDatabases();
+		$target = $redirect['t'];
+		if (
+			in_array( $database, $databases, true ) ||
+			in_array( self::getCurrentDatabase(), $databases, true ) ||
+			!in_array( $target, $databases, true )
+		) {
+			return null;
+		}
+
+		$data = self::readDbListFile( 'databases', false, $target );
+		$url = $data['u'] ?? null;
+		if ( $url === null ) {
+			// Deleted wikis are not in this list and never have a custom domain here.
+			$realm = self::getRealm( $target );
+			$suffix = $realm === 'default' ? 'wiki' : 'wikibeta';
+			$url = 'https://' . self::getSubdomain( $target, $suffix ) . '.' . self::DEFAULT_SERVER[$realm];
+		}
+
+		return [
+			'url' => $url,
+			'expiry' => $expiry,
+		];
 	}
 
 	public static function getLocalDatabases(): array {
@@ -831,24 +937,18 @@ class MirahezeFunctions {
 
 	public function isAnyOfExtensionsActive( string ...$extensions ): bool {
 		self::$activeExtensions ??= self::getActiveExtensions();
-		foreach ( $extensions as $ext ) {
-			if ( in_array( $ext, self::$activeExtensions, true ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any(
+			$extensions,
+			static fn ( string $ext ): bool => in_array( $ext, self::$activeExtensions, true )
+		);
 	}
 
 	public function isAllOfExtensionsActive( string ...$extensions ): bool {
 		self::$activeExtensions ??= self::getActiveExtensions();
-		foreach ( $extensions as $ext ) {
-			if ( !in_array( $ext, self::$activeExtensions, true ) ) {
-				return false;
-			}
-		}
-
-		return true;
+		return array_all(
+			$extensions,
+			static fn ( string $ext ): bool => in_array( $ext, self::$activeExtensions, true )
+		);
 	}
 
 	public function loadExtensions(): void {
