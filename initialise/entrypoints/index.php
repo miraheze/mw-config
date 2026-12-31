@@ -20,6 +20,7 @@ $mainPageRoot = $wgMainPageIsDomainRoot ?? false;
 
 // Normalize for comparisons
 $lowerUri = strtolower( $requestUri );
+$path = parse_url( $requestUri, PHP_URL_PATH ) ?: '';
 
 if ( $articlePath === '/$1' && str_contains( $lowerUri, '/wiki/' ) ) {
 	header( 'Location: ' . str_replace( '/wiki/', '/', $requestUri ), true, 301 );
@@ -30,14 +31,13 @@ if (
 	$articlePath === '/wiki/$1'
 	&& !str_contains( $requestUri, '/wiki/' )
 	&& !str_contains( $requestUri, '/w/' )
-	&& !( $mainPageRoot && $requestUri === '/' )
+	&& !( $mainPageRoot && $path === '/' )
 ) {
 	header( 'Location: /wiki' . $requestUri, true, 301 );
 	exit();
 }
 
-if ( $mainPageRoot && $requestUri !== '/' && $requestMethod !== 'POST' ) {
-	$path = parse_url( $requestUri, PHP_URL_PATH ) ?? '';
+if ( $mainPageRoot && $path !== '/' && $requestMethod !== 'POST' ) {
 	$segments = explode( '/', $path );
 	$title = str_replace( '%20', '_', end( $segments ) ?: '' );
 
