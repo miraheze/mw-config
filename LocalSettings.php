@@ -1329,6 +1329,17 @@ $wgConf->settings += [
 			'Other exceptional cases at Stewards’ discretion.' => 'other',
 		],
 	],
+	'wgCreateWikiRedirectDomains' => [
+		'default' => [
+			'wikitide.org',
+		],
+		'beta' => [
+			'nexttide.org',
+		],
+	],
+	'wgCreateWikiRenameRedirectDays' => [
+		'default' => 90,
+	],
 	'wgCreateWikiRequestCountWarnThreshold' => [
 		'default' => 5,
 	],
@@ -4571,6 +4582,7 @@ $wgConf->settings += [
 				'centralnotice-admin' => true,
 				'createwiki' => true,
 				'createwiki-deleterequest' => true,
+				'createwiki-manageredirects' => true,
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
 				'handle-import-requests' => true,
@@ -4586,6 +4598,7 @@ $wgConf->settings += [
 			],
 			'techteam' => [
 				'createwiki-deleterequest' => true,
+				'createwiki-manageredirects' => true,
 				'centralauth-rename' => true,
 				'centralnotice-admin' => true,
 				'createwiki' => true,
@@ -4687,6 +4700,7 @@ $wgConf->settings += [
 				'centralauth-suppress' => true,
 				'centralauth-rename' => true,
 				'createwiki' => true,
+				'createwiki-manageredirects' => true,
 				'sendemail' => true,
 				'globalblock' => true,
 				'handle-import-request-interwiki' => true,
@@ -4707,6 +4721,7 @@ $wgConf->settings += [
 			],
 			'techteam' => [
 				'sendemail' => true,
+				'createwiki-manageredirects' => true,
 				'globalgroupmembership' => true,
 				'globalgrouppermissions' => true,
 				'handle-import-request-interwiki' => true,
@@ -4868,6 +4883,7 @@ $wgConf->settings += [
 				'checkuser-temporary-account-auto-reveal',
 				'createwiki',
 				'createwiki-deleterequest',
+				'createwiki-manageredirects',
 				'createwiki-suppressionlog',
 				'createwiki-suppressrequest',
 				'editallcustomprotected',
