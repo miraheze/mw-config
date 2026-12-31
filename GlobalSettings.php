@@ -1208,7 +1208,12 @@ $wgCaptchaRegexes[] = '/<a +href/i';
 $wgAPIMaxResultSize = 12582912;
 
 // T15102: Extension:Maps doesn't work without a referrer
-$wgReferrerPolicy = ( $cwPrivate && !$wi->isExtensionActive( 'Maps' ) ) ?
+// T16702: Kartographer (OSM tiles) also needs a referrer on private wikis
+$wgReferrerPolicy = (
+	$cwPrivate &&
+	!$wi->isExtensionActive( 'Maps' ) &&
+	!$wi->isExtensionActive( 'Kartographer' )
+) ?
 	'no-referrer' :
 	[ 'origin-when-cross-origin', 'origin' ];
 

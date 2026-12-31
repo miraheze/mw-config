@@ -298,6 +298,24 @@ class MirahezeFunctions {
 		return str_replace( '_', '-', substr( $database, 0, -strlen( $suffix ) ) );
 	}
 
+	/**
+	 * Existence check for InterwikiDispatcher rules, used as wikiExistsCallback.
+	 * Subdomains use hyphens where database names use underscores.
+	 */
+	public static function doesInterwikiWikiExist( array $rule, string $wiki, string $language ): bool {
+		global $wgLocalDatabases;
+
+		$dbname = $language === '' ? ( $rule['dbname'] ?? null ) : ( $rule['dbnameInt'] ?? null );
+		if ( $dbname === null ) {
+			return true;
+		}
+
+		$dbname = str_replace( '$2', self::getDatabaseName( $wiki, '' ), $dbname );
+		$dbname = str_replace( '$3', $language, $dbname );
+
+		return in_array( $dbname, $wgLocalDatabases, true );
+	}
+
 	public static function getCurrentDatabase( bool $ignorePrimary = false ): string {
 		if ( defined( 'MW_DB' ) ) {
 			return MW_DB;
