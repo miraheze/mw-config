@@ -2915,18 +2915,18 @@ $wgConf->settings += [
 					'alt' => 'Hosted by Miraheze',
 				],
 			],
-			'copyright' => [
-				'copyright' => [
-					'src' => 'https://static.wikitide.net/scrapbooksagawiki/e/ec/Wiki_footer-CC_BY-NC-SA.svg',
-					'url' => 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
-					'alt' => 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
-				],
-			],
 			'poweredby' => [
 				'mediawiki' => [
 					'src' => 'https://static.wikitide.net/scrapbooksagawiki/b/ba/Wiki_footer-MediaWiki.svg',
 					'url' => 'https://www.mediawiki.org',
 					'alt' => 'Powered by MediaWiki',
+				],
+			],
+			'copyright' => [
+				'copyright' => [
+					'src' => 'https://static.wikitide.net/scrapbooksagawiki/e/ec/Wiki_footer-CC_BY-NC-SA.svg',
+					'url' => 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+					'alt' => 'Creative Commons Attribution-ShareAlike 4.0 International (CC BY-NC-SA 4.0)',
 				],
 			],
 		],
