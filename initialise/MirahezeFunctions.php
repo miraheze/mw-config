@@ -59,6 +59,9 @@ class MirahezeFunctions {
 	/** How long a permanent wiki redirect is cached by browsers, in seconds. */
 	private const int REDIRECT_BROWSER_MAX_AGE = 2592000;
 
+	/** How long a redirect to the primary domain of a wiki is cached in Varnish. */
+	private const int PRIMARY_DOMAIN_MAX_AGE = 300;
+
 	/** The most a temporary wiki redirect, or any redirect in Varnish, is cached for. */
 	private const int REDIRECT_MAX_AGE = 86400;
 
@@ -116,8 +119,8 @@ class MirahezeFunctions {
 	}
 
 	/**
-	 * Sends requests for the old name of a wiki to the wiki it redirects to.
-	 * The redirects are managed by CreateWiki.
+	 * Sends requests for an old address of a wiki to the one it uses now.
+	 * Most of these redirects are managed by CreateWiki.
 	 */
 	private static function handleWikiRedirect(): void {
 		if ( PHP_SAPI === 'cli' || defined( 'MW_DB' ) ) {
@@ -151,13 +154,19 @@ class MirahezeFunctions {
 			$sharedMaxAge = $maxAge = min( $redirect['expiry'] - time(), self::REDIRECT_MAX_AGE );
 		}
 
+		if ( $redirect['primary'] ) {
+			// If this was in browsers, changing the primary domain back would cause a loop.
+			$sharedMaxAge = self::PRIMARY_DOMAIN_MAX_AGE;
+			$maxAge = 0;
+		}
+
 		header( "Cache-Control: public, s-maxage=$sharedMaxAge, max-age=$maxAge" );
 		header( 'Location: ' . $redirect['url'] . $requestUri, true, 301 );
 		exit();
 	}
 
 	/**
-	 * @return ?array{url: string, expiry: ?int}
+	 * @return ?array{url: string, expiry: ?int, primary: bool}
 	 */
 	public static function getWikiRedirect( string $hostname ): ?array {
 		$parts = explode( '.', $hostname, 2 );
@@ -172,14 +181,39 @@ class MirahezeFunctions {
 			static fn ( array $domains ): bool => in_array( $domain, $domains, true )
 		);
 
-		if ( $suffix === null ) {
+		// Custom domains are stored in full and have no domain.
+		$source = $suffix === null ? $hostname : self::getDatabaseName( $subdomain, $suffix );
+		$data = $suffix === null ? [] : self::readDbListFile( 'databases', false, $source );
+		if ( $data ) {
+			// This wiki exists so all we have to do is make sure it is on the right domain.
+			if (
+				!isset( $data['u'] ) || ( $data['d'] ?? $domain ) === $domain ||
+				self::readDbListFile( 'databases', true, "https://$hostname", true )
+			) {
+				return null;
+			}
+
+			return [
+				'url' => $data['u'],
+				'expiry' => null,
+				'primary' => true,
+			];
+		}
+
+		$redirects = @include self::CACHE_DIRECTORY . '/redirects.php';
+		$redirect = $redirects['redirects'][$source] ?? null;
+		if ( !isset( $redirect['d'] ) ) {
 			return null;
 		}
 
-		$database = self::getDatabaseName( $subdomain, $suffix );
-		$redirects = @include self::CACHE_DIRECTORY . '/redirects.php';
-		$redirect = $redirects['redirects'][$database] ?? null;
-		if ( $redirect === null ) {
+		// The main domain would have redirected to any other one before a wiki was renamed.
+		$domains = match ( true ) {
+			$suffix === null => [ '' ],
+			$domain === self::SUFFIXES[$suffix][0] => self::SUFFIXES[$suffix],
+			default => [ $domain ],
+		};
+
+		if ( !in_array( $redirect['d'], $domains, true ) ) {
 			return null;
 		}
 
@@ -192,7 +226,7 @@ class MirahezeFunctions {
 		$databases = self::getLocalDatabases();
 		$target = $redirect['t'];
 		if (
-			in_array( $database, $databases, true ) ||
+			in_array( $source, $databases, true ) ||
 			in_array( self::getCurrentDatabase(), $databases, true ) ||
 			!in_array( $target, $databases, true )
 		) {
@@ -211,6 +245,7 @@ class MirahezeFunctions {
 		return [
 			'url' => $url,
 			'expiry' => $expiry,
+			'primary' => false,
 		];
 	}
 
@@ -1240,6 +1275,19 @@ class MirahezeFunctions {
 			$mwCore->setExtraFieldData(
 				'primary-domain', $primaryDomain, default: $domain
 			);
+
+			// Which of these redirects to the other has changed.
+			$suffix = self::getRealm( $dbname ) === 'default' ? 'wiki' : 'wikibeta';
+			$subdomain = self::getSubdomain( $dbname, $suffix );
+			$urls = [];
+			foreach ( [ $domain, $primaryDomain ] as $name ) {
+				foreach ( [ '/', '/wiki', '/wiki/' ] as $path ) {
+					$urls[] = "https://$subdomain.$name$path";
+				}
+			}
+
+			$jobQueueGroupFactory = MediaWikiServices::getInstance()->getJobQueueGroupFactory();
+			$jobQueueGroupFactory->makeJobQueueGroup( $dbname )->push( new CdnPurgeJob( [ 'urls' => $urls ] ) );
 		}
 
 		$mwSettings = $moduleFactory->settings( $dbname );
