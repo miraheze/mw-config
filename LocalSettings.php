@@ -1338,7 +1338,7 @@ $wgConf->settings += [
 		],
 	],
 	'wgCreateWikiRenameRedirectDays' => [
-		'default' => 90,
+		'default' => 365,
 	],
 	'wgCreateWikiRequestCountWarnThreshold' => [
 		'default' => 5,
