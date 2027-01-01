@@ -968,6 +968,14 @@ $wgConf->settings += [
 	],
 
 	// CreateWiki
+	'wgCreateWikiAdditionalDomains' => [
+		'default' => [
+			'wikitide.org',
+		],
+		'beta' => [
+			'nexttide.org',
+		],
+	],
 	'wgCreateWikiAIConfig' => [
 		'default' => [
 			'baseurl' => 'https://disabled-service.wikitide.net',
@@ -1327,14 +1335,6 @@ $wgConf->settings += [
 			'Wiki covers a recurring event and will remain inactive until the next occurrence.' => 'tbg',
 			'Primary contributors are temporarily unavailable but intend to return.' => 'temphardship',
 			'Other exceptional cases at Stewards’ discretion.' => 'other',
-		],
-	],
-	'wgCreateWikiRedirectDomains' => [
-		'default' => [
-			'wikitide.org',
-		],
-		'beta' => [
-			'nexttide.org',
 		],
 	],
 	'wgCreateWikiRenameRedirectDays' => [
