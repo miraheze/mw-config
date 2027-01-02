@@ -56,6 +56,9 @@ class MirahezeFunctions {
 		'beta' => 'auth.mirabeta.org',
 	];
 
+	/** How long a wiki redirect is cached in Varnish, in seconds. */
+	private const int REDIRECT_MAX_AGE = 300;
+
 	private const array GLOBAL_DATABASE = [
 		'default' => 'mhglobal',
 		'beta' => 'testglobal',
@@ -81,6 +84,7 @@ class MirahezeFunctions {
 
 	public function __construct() {
 		self::setupSiteConfiguration();
+		self::handleWikiRedirect();
 		$this->dbname = self::getCurrentDatabase();
 
 		$expectedSuffix = php_uname( 'n' ) === self::BETA_HOSTNAME ? 'wikibeta' : 'wiki';
@@ -106,6 +110,143 @@ class MirahezeFunctions {
 		$this->setDatabase();
 		$this->setServers();
 		$this->setSiteNames( $sitenames );
+	}
+
+	/**
+	 * Sends requests for an old address of a wiki to the one it uses now.
+	 * Most of these redirects are managed by CreateWiki.
+	 */
+	private static function handleWikiRedirect(): void {
+		if ( PHP_SAPI === 'cli' || defined( 'MW_DB' ) ) {
+			return;
+		}
+
+		$redirect = self::getWikiRedirect( strtolower( $_SERVER['HTTP_HOST'] ?? '' ) );
+		if ( $redirect === null ) {
+			return;
+		}
+
+		$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+		if ( !str_starts_with( $requestUri, '/' ) ) {
+			$requestUri = '/';
+		}
+
+		// Varnish uses this to leave our cache times alone.
+		header( 'X-Wiki-Redirect: 1' );
+
+		if ( !in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', [ 'GET', 'HEAD' ], true ) ) {
+			// A 301 would turn the request into a GET and lose the body.
+			header( 'Cache-Control: no-store' );
+			header( 'Location: ' . $redirect['url'] . $requestUri, true, 308 );
+			exit();
+		}
+
+		$maxAge = self::REDIRECT_MAX_AGE;
+		if ( $redirect['expiry'] !== null ) {
+			// Never cache it for longer than it exists or the name can not be reused cleanly.
+			$maxAge = min( $redirect['expiry'] - time(), $maxAge );
+		}
+
+		// If this was in browsers, changing it back would cause a loop.
+		header( "Cache-Control: public, s-maxage=$maxAge, max-age=0" );
+		header( 'Location: ' . $redirect['url'] . $requestUri, true, 301 );
+		exit();
+	}
+
+	/**
+	 * @return ?array{url: string, expiry: ?int}
+	 */
+	public static function getWikiRedirect( string $hostname ): ?array {
+		$parts = explode( '.', $hostname, 2 );
+		if ( $parts[0] === 'www' ) {
+			$parts = explode( '.', $parts[1] ?? '', 2 );
+		}
+
+		[ $subdomain, $domain ] = $parts + [ '', '' ];
+
+		$suffix = array_find_key(
+			self::SUFFIXES,
+			static fn ( array $domains ): bool => in_array( $domain, $domains, true )
+		);
+
+		// Custom domains are stored in full and have no domain.
+		$source = $suffix === null ? $hostname : self::getDatabaseName( $subdomain, $suffix );
+		$data = $suffix === null ? [] : self::readDbListFile( 'databases', false, $source );
+		if ( $data ) {
+			// This wiki exists so all we have to do is make sure it is on the right domain.
+			$isPrimary = ( $data['d'] ?? $domain ) === $domain;
+			if (
+				!isset( $data['u'] ) ||
+				// Only leave the primary domain if we know that the custom one works.
+				( $isPrimary && ( $data['w'] ?? false ) !== true ) ||
+				self::readDbListFile( 'databases', true, "https://$hostname", true )
+			) {
+				return null;
+			}
+
+			return [
+				'url' => self::getWorkingUrl( $source, $data ),
+				'expiry' => null,
+			];
+		}
+
+		$redirects = @include self::CACHE_DIRECTORY . '/redirects.php';
+		$redirect = $redirects['redirects'][$source] ?? null;
+		if ( !isset( $redirect['d'] ) ) {
+			return null;
+		}
+
+		// The main domain would have redirected to any other one before a wiki was renamed.
+		$domains = match ( true ) {
+			$suffix === null => [ '' ],
+			$domain === self::SUFFIXES[$suffix][0] => self::SUFFIXES[$suffix],
+			default => [ $domain ],
+		};
+
+		if ( !in_array( $redirect['d'], $domains, true ) ) {
+			return null;
+		}
+
+		$expiry = $redirect['e'] ?? null;
+		if ( $expiry !== null && $expiry <= time() ) {
+			return null;
+		}
+
+		// An existing wiki always wins, including one that uses this as its custom domain.
+		$databases = self::getLocalDatabases();
+		$target = $redirect['t'];
+		if (
+			in_array( $source, $databases, true ) ||
+			in_array( self::getCurrentDatabase(), $databases, true ) ||
+			!in_array( $target, $databases, true )
+		) {
+			return null;
+		}
+
+		$data = self::readDbListFile( 'databases', false, $target );
+		$url = isset( $data['u'] ) ? self::getWorkingUrl( $target, $data ) : null;
+		if ( $url === null ) {
+			// Deleted wikis are not in this list and never have a custom domain here.
+			$realm = self::getRealm( $target );
+			$suffix = $realm === 'default' ? 'wiki' : 'wikibeta';
+			$url = 'https://' . self::getSubdomain( $target, $suffix ) . '.' . self::DEFAULT_SERVER[$realm];
+		}
+
+		return [
+			'url' => $url,
+			'expiry' => $expiry,
+		];
+	}
+
+	/**
+	 * The address of a wiki, or its primary domain while its custom domain does not work.
+	 */
+	private static function getWorkingUrl( string $database, array $data ): string {
+		if ( ( $data['w'] ?? true ) === true ) {
+			return $data['u'];
+		}
+
+		return self::getServerForWiki( self::getRealm( $database ), $database, $data['d'] ?? null ) ?? $data['u'];
 	}
 
 	public static function getLocalDatabases(): array {
@@ -249,10 +390,13 @@ class MirahezeFunctions {
 			if ( $database !== 'default' ) {
 				foreach ( self::SUFFIXES as $suffix => $domains ) {
 					if ( str_ends_with( $database, $suffix ) ) {
+						if ( isset( $databases['u'] ) ) {
+							return self::getWorkingUrl( $database, $databases );
+						}
+
 						$defaultServer = $databases['d'] ?? self::DEFAULT_SERVER[$realm];
 
-						return $databases['u']
-							?? 'https://' . self::getSubdomain( $database, $suffix ) . '.' . $defaultServer;
+						return 'https://' . self::getSubdomain( $database, $suffix ) . '.' . $defaultServer;
 					}
 				}
 			}
@@ -264,7 +408,7 @@ class MirahezeFunctions {
 		// Build list of all known wiki URLs
 		foreach ( $databases as $db => $data ) {
 			if ( isset( $data['u'] ) ) {
-				$servers[$db] = $data['u'];
+				$servers[$db] = self::getWorkingUrl( $db, $data );
 				continue;
 			}
 			$server = self::getServerForWiki( $realm, $db, $data['d'] ?? null );
@@ -831,24 +975,18 @@ class MirahezeFunctions {
 
 	public function isAnyOfExtensionsActive( string ...$extensions ): bool {
 		self::$activeExtensions ??= self::getActiveExtensions();
-		foreach ( $extensions as $ext ) {
-			if ( in_array( $ext, self::$activeExtensions, true ) ) {
-				return true;
-			}
-		}
-
-		return false;
+		return array_any(
+			$extensions,
+			static fn ( string $ext ): bool => in_array( $ext, self::$activeExtensions, true )
+		);
 	}
 
 	public function isAllOfExtensionsActive( string ...$extensions ): bool {
 		self::$activeExtensions ??= self::getActiveExtensions();
-		foreach ( $extensions as $ext ) {
-			if ( !in_array( $ext, self::$activeExtensions, true ) ) {
-				return false;
-			}
-		}
-
-		return true;
+		return array_all(
+			$extensions,
+			static fn ( string $ext ): bool => in_array( $ext, self::$activeExtensions, true )
+		);
 	}
 
 	public function loadExtensions(): void {
@@ -923,6 +1061,35 @@ class MirahezeFunctions {
 			->getReplicaDatabase( $databaseName );
 	}
 
+	/**
+	 * RequestCustomDomain checks these with Cloudflare.
+	 *
+	 * @return array<string, bool> Whether each custom domain works. New ones are not in here.
+	 */
+	private static function getCustomDomainStatuses( string $centralDatabase ): array {
+		$dbr = self::getDatabaseConnection( $centralDatabase );
+		if ( !$dbr->tableExists( 'customdomain_domains', __METHOD__ ) ) {
+			return [];
+		}
+
+		$domains = $dbr->newSelectQueryBuilder()
+			->select( [ 'domain_hostname', 'domain_status' ] )
+			->from( 'customdomain_domains' )
+			->where( [
+				'domain_status' => [ 'active', 'broken', 'missing' ],
+				'domain_usage' => 'wiki',
+			] )
+			->caller( __METHOD__ )
+			->fetchResultSet();
+
+		$statuses = [];
+		foreach ( $domains as $domain ) {
+			$statuses["https://{$domain->domain_hostname}"] = $domain->domain_status === 'active';
+		}
+
+		return $statuses;
+	}
+
 	private static function generateDatabaseLists( string $globalDatabase ): array {
 		$dbr = self::getDatabaseConnection( $globalDatabase );
 		$allWikis = $dbr->newSelectQueryBuilder()
@@ -951,6 +1118,7 @@ class MirahezeFunctions {
 		$versions = array_fill_keys( self::MEDIAWIKI_VERSIONS, [] );
 
 		$realm = self::getRealm();
+		$domainStatuses = self::getCustomDomainStatuses( self::CENTRAL_DATABASE[$realm] );
 
 		foreach ( $allWikis as $wiki ) {
 			// Reduce repeated property lookups
@@ -1009,6 +1177,10 @@ class MirahezeFunctions {
 				'd' => $primaryDomain,
 				'v' => $wikiVersion,
 			];
+
+			if ( $url !== null && isset( $domainStatuses[$url] ) ) {
+				$combi['w'] = $domainStatuses[$url];
+			}
 
 			$url ??= self::getServerForWiki( $realm, $db, $primaryDomain );
 			if ( $url !== null ) {
@@ -1140,6 +1312,19 @@ class MirahezeFunctions {
 			$mwCore->setExtraFieldData(
 				'primary-domain', $primaryDomain, default: $domain
 			);
+
+			// Which of these redirects to the other has changed.
+			$suffix = self::getRealm( $dbname ) === 'default' ? 'wiki' : 'wikibeta';
+			$subdomain = self::getSubdomain( $dbname, $suffix );
+			$urls = [];
+			foreach ( [ $domain, $primaryDomain ] as $name ) {
+				foreach ( [ '/', '/wiki', '/wiki/' ] as $path ) {
+					$urls[] = "https://$subdomain.$name$path";
+				}
+			}
+
+			$jobQueueGroupFactory = MediaWikiServices::getInstance()->getJobQueueGroupFactory();
+			$jobQueueGroupFactory->makeJobQueueGroup( $dbname )->push( new CdnPurgeJob( [ 'urls' => $urls ] ) );
 		}
 
 		$mwSettings = $moduleFactory->settings( $dbname );
