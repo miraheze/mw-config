@@ -6483,6 +6483,15 @@ $wgConf->settings += [
 			'wiki.surf',
 		],
 	],
+	'wgRequestCustomDomainIgnoredDomains' => [
+		'default' => [
+			'miraheze.wiki',
+			'orain.org',
+			'wiki.surf',
+			'wikitide.com',
+			'wikitide.net',
+		],
+	],
 	'wgRequestCustomDomainSubdomain' => [
 		'default' => 'miraheze.org',
 		'beta' => 'mirabeta.org',
